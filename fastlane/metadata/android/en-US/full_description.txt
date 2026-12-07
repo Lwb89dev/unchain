@@ -1,0 +1,19 @@
+Download videos on your phone and keep them where you decide: on the device, on your own Blossom servers and, only if you ask, on Nostr.
+
+Everything runs on the phone: no backend, no account required, no telemetry, no ads, no Google services.
+
+<b>Download</b>
+* yt-dlp on the device, direct files, HLS, DASH and blossom: links
+* Playlists, batches, quality presets, audio extraction, subtitles, trimming
+* A persistent queue with pause, resume, retry and limits
+
+<b>Blossom</b>
+* Upload, mirror, verify and delete across several servers
+* Short-lived authorizations limited to one file and one server
+
+<b>Nostr</b>
+* Signer apps (NIP-55), remote signers (NIP-46) or an imported key
+* A composer that credits the original source
+* Nothing is published without your confirmation
+
+Unchain does not break DRM. You are responsible for having the right to download and share what you save.

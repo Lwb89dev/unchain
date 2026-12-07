@@ -1,0 +1,40 @@
+# Draft metadata for https://gitlab.com/fdroid/fdroiddata. NOT tested with fdroidserver yet.
+# See docs/DISTRIBUTION.md for the open questions before submitting it.
+Categories:
+  - Multimedia
+  - Internet
+License: MIT
+SourceCode: https://github.com/Lwb89dev/unchain
+IssueTracker: https://github.com/Lwb89dev/unchain/issues
+Changelog: https://github.com/Lwb89dev/unchain/blob/HEAD/CHANGELOG.md
+
+AutoName: Unchain
+
+RepoType: git
+Repo: https://github.com/Lwb89dev/unchain.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 10
+    commit: v0.1.0
+    subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y make pkg-config
+    gradle:
+      - fdroidUniversal
+    ndk: 28.2.13676358
+    prebuild:
+      # Chaquopy needs a Python 3.11 on the build machine.
+      - echo "unchain.buildPython=python3.11" >> ../local.properties
+    build:
+      - cd ..
+      - ANDROID_HOME=$$SDK$$ ANDROID_NDK_HOME=$$NDK$$ native/build.sh
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: gradle.properties|unchain.versionCode=(\d+)|.|unchain.versionName=(.*)
+VercodeOperation:
+  - 10 * %c
+CurrentVersion: 0.1.0
+CurrentVersionCode: 10

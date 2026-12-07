@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Writes sbom.cdx.json (CycloneDX 1.6) from what the release build really uses.
+
+* JVM and Android libraries: Gradle's resolved runtime classpath, licenses read from their POMs.
+* Python packages: the pins in app/build.gradle.kts.
+* Native components: the pins in native/build.sh and the libraries Chaquopy bundles.
+
+Run it after a build, so that Gradle's cache holds every POM. It fails when a component has no
+license or one that is not in ALLOWED, so that a new dependency is looked at by a person.
+
+Usage: scripts/sbom.py [--check]   (--check compares with the committed file, writing nothing)
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT = ROOT / "sbom.cdx.json"
+CONFIGURATION = "standardUniversalReleaseRuntimeClasspath"
+CACHE = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
+
+# License names found in POMs, as SPDX identifiers.
+SPDX = {
+    "the apache software license, version 2.0": "Apache-2.0",
+    "the apache license, version 2.0": "Apache-2.0",
+    "apache license, version 2.0": "Apache-2.0",
+    "apache license version 2.0": "Apache-2.0",
+    "apache license 2.0": "Apache-2.0",
+    "apache 2.0": "Apache-2.0",
+    "apache license v2.0": "Apache-2.0",
+    "apache-2.0": "Apache-2.0",
+    "mit license": "MIT",
+    "the mit license": "MIT",
+    "mit": "MIT",
+}
+
+# Licenses reviewed as compatible with distributing an MIT application (see THIRD_PARTY_LICENSES.md).
+ALLOWED = {
+    "Apache-2.0", "MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "MPL-2.0", "Unlicense", "PSF-2.0",
+    "LGPL-2.0-or-later", "LGPL-2.1-or-later", "bzip2-1.0.6", "blessing", "0BSD",
+}
+
+# Declared by each wheel's own metadata.
+PYTHON_LICENSES = {
+    "yt-dlp": ["Unlicense"],
+    "yt-dlp-ejs": ["Unlicense", "MIT", "ISC"],
+    "certifi": ["MPL-2.0"],
+    "charset-normalizer": ["MIT"],
+    "idna": ["BSD-3-Clause"],
+    "requests": ["Apache-2.0"],
+    "urllib3": ["MIT"],
+    "websockets": ["BSD-3-Clause"],
+    "pycryptodomex": ["BSD-2-Clause", "Unlicense"],
+    "Brotli": ["MIT"],
+}
+
+# Shipped inside the Python runtime that Chaquopy provides for CHAQUOPY_PYTHON.
+CHAQUOPY = "17.2.0"
+CHAQUOPY_PYTHON = "3.11.17"
+RUNTIME = [
+    ("chaquopy", CHAQUOPY, ["MIT"]),
+    ("cpython", CHAQUOPY_PYTHON, ["PSF-2.0"]),
+    ("openssl", "3.5.9", ["Apache-2.0"]),
+    ("sqlite", "3.53.4", ["blessing"]),
+    ("bzip2", "1.0.8", ["bzip2-1.0.6"]),
+    ("xz", "bundled", ["0BSD"]),
+    ("libffi", "bundled", ["MIT"]),
+    ("setuptools", "68.2.2", ["MIT"]),
+]
+
+
+def fail(message):
+    raise SystemExit(f"sbom: {message}")
+
+
+def maven_dependencies():
+    output = subprocess.run(
+        [str(ROOT / "gradlew"), "-q", ":app:dependencies", "--configuration", CONFIGURATION, "--console=plain"],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+    ).stdout
+    found = set()
+    for line in output.splitlines():
+        match = re.search(r"[+\\]--- ([^ :]+):([^ :]+)(?::(\{[^}]*\}|[^ ]+))?(?: -> ([^ ]+))?(.*)$", line)
+        if not match or line.rstrip().endswith("(c)"):
+            continue
+        group, name, declared, selected, _ = match.groups()
+        version = selected or declared
+        if group == "project" or name.endswith("-bom"):
+            continue
+        if not version:
+            fail(f"no version for {group}:{name}")
+        found.add((group, name, version))
+    if not found:
+        fail("Gradle reported no dependencies")
+    return sorted(found)
+
+
+def pom(group, name, version):
+    for path in (CACHE / group / name / version).glob("*/*.pom"):
+        return ET.parse(path).getroot()
+    return None
+
+
+def licenses_of(group, name, version, depth=0):
+    root = pom(group, name, version)
+    if root is None:
+        return []
+    namespace = root.tag.partition("}")[0] + "}" if root.tag.startswith("{") else ""
+    names = [
+        (node.findtext(f"{namespace}name") or "").strip()
+        for node in root.findall(f"{namespace}licenses/{namespace}license")
+    ]
+    if names:
+        return [SPDX.get(value.lower(), value) for value in names]
+    parent = root.find(f"{namespace}parent")
+    if parent is None or depth > 4:
+        return []
+    return licenses_of(
+        parent.findtext(f"{namespace}groupId"), parent.findtext(f"{namespace}artifactId"),
+        parent.findtext(f"{namespace}version"), depth + 1,
+    )
+
+
+def python_pins():
+    text = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+    pins = re.findall(r'install\("([A-Za-z0-9_.-]+)==([^"]+)"\)', text)
+    if not pins:
+        fail("no Python pins found in app/build.gradle.kts")
+    return pins
+
+
+def native_pins():
+    text = (ROOT / "native/build.sh").read_text(encoding="utf-8")
+
+    def value(key):
+        match = re.search(rf"^{key}=(\S+)$", text, re.MULTILINE)
+        return match.group(1) if match else fail(f"{key} not found in native/build.sh")
+
+    return [
+        ("ffmpeg", value("FFMPEG_VERSION"), ["LGPL-2.1-or-later"], value("FFMPEG_SHA256")),
+        ("lame", value("LAME_VERSION"), ["LGPL-2.0-or-later"], value("LAME_SHA256")),
+        ("opus", value("OPUS_VERSION"), ["BSD-3-Clause"], value("OPUS_SHA256")),
+        ("quickjs", value("QUICKJS_VERSION"), ["MIT"], value("QUICKJS_SHA256")),
+    ]
+
+
+def component(name, version, licenses, purl, group=None, digest=None):
+    unknown = [value for value in licenses if value not in ALLOWED]
+    if not licenses or unknown:
+        fail(f"{group or ''}:{name}:{version} has an unreviewed license: {licenses or 'none declared'}")
+    entry = {"type": "library", "name": name, "version": version, "purl": purl,
+             "licenses": [{"license": {"id": value}} for value in licenses]}
+    if group:
+        entry["group"] = group
+    if digest:
+        entry["hashes"] = [{"alg": "SHA-256", "content": digest}]
+    return entry
+
+
+def build():
+    components = [
+        component(name, version, licenses_of(group, name, version), f"pkg:maven/{group}/{name}@{version}", group)
+        for group, name, version in maven_dependencies()
+    ]
+    for name, version in python_pins():
+        components.append(component(name, version, PYTHON_LICENSES.get(name, []), f"pkg:pypi/{name.lower()}@{version}"))
+    for name, version, licenses, digest in native_pins():
+        components.append(component(name, version, licenses, f"pkg:generic/{name}@{version}", digest=digest))
+    for name, version, licenses in RUNTIME:
+        components.append(component(name, version, licenses, f"pkg:generic/{name}@{version}"))
+    properties = (ROOT / "gradle.properties").read_text(encoding="utf-8")
+    version = re.search(r"^unchain\.versionName=(\S+)$", properties, re.MULTILINE).group(1)
+    return {
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.6",
+        "version": 1,
+        "metadata": {"component": {"type": "application", "name": "unchain", "version": version,
+                                   "licenses": [{"license": {"id": "MIT"}}]}},
+        "components": components,
+    }
+
+
+def main():
+    document = json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
+    if "--check" in sys.argv[1:]:
+        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != document:
+            fail(f"{OUTPUT.name} is out of date: run scripts/sbom.py")
+        print(f"{OUTPUT.name} is up to date")
+        return
+    OUTPUT.write_text(document, encoding="utf-8")
+    counts = {}
+    for entry in json.loads(document)["components"]:
+        key = " AND ".join(item["license"]["id"] for item in entry["licenses"])
+        counts[key] = counts.get(key, 0) + 1
+    print(f"{OUTPUT.name}: {sum(counts.values())} components")
+    for key, total in sorted(counts.items(), key=lambda item: -item[1]):
+        print(f"  {total:4d}  {key}")
+
+
+if __name__ == "__main__":
+    main()

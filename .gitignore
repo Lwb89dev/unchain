@@ -1,0 +1,21 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+# Built from source by native/build.sh
+native/work/
+native/out/
+# Never commit signing material
+*.jks
+*.keystore
+keystore.properties
+__pycache__/
+*.pyc
+*.apk
+*.aab
+# Local tooling
+.claude/

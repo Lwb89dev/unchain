@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A chain link broken open, with the download arrow passing through. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M43,41 H40 A13,13 0 0 0 40,67 H43"
+        android:strokeColor="#8FAEFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="6.5" />
+    <path
+        android:pathData="M65,41 H68 A13,13 0 0 1 68,67 H65"
+        android:strokeColor="#8FAEFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="6.5" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50.5,31 H57.5 V55 H66 L54,70 L42,55 H50.5 Z" />
+</vector>

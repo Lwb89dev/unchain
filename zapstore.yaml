@@ -1,0 +1,22 @@
+# Zapstore listing, for the `zsp` publisher: https://github.com/zapstore/zsp
+# Publishing needs a published (not draft) GitHub release and the developer's own Nostr signer.
+repository: https://github.com/Lwb89dev/unchain
+release_source: https://github.com/Lwb89dev/unchain
+match: 'arm64-v8a\.apk$'
+
+name: Unchain
+summary: Download videos, keep them on your Blossom servers, share them on Nostr
+description: |
+  Download videos on your phone and keep them where you decide: on the device, on your own Blossom
+  servers and, only if you ask, on Nostr. No backend, no account required, no telemetry, no ads.
+license: MIT
+website: https://github.com/Lwb89dev/unchain
+tags: [video, downloader, blossom, nostr]
+
+icon: ./fastlane/metadata/android/en-US/images/icon.png
+images:
+  - ./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png
+  - ./fastlane/metadata/android/en-US/images/phoneScreenshots/2.png
+  - ./fastlane/metadata/android/en-US/images/phoneScreenshots/3.png
+
+supported_nips: ["01", "05", "19", "42", "44", "46", "55", "65", "71", "92", "94"]

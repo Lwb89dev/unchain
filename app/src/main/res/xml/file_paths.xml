@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only finished media (kept here before Android 10) and subtitles can be shared. -->
+<paths>
+    <files-path name="media" path="media/" />
+    <files-path name="subtitles" path="subtitles/" />
+    <external-files-path name="movies" path="Movies/" />
+    <external-files-path name="music" path="Music/" />
+</paths>
