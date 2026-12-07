@@ -44,7 +44,8 @@ Google services. Downloading works without any login.
 - **Nothing is ever published without you pressing Publish and confirming**
 
 **Also:** library with search and filters, built-in player with background audio and
-picture-in-picture, HTTP and SOCKS5 proxy (works with Orbot), 13 themes, 27 languages.
+picture-in-picture, HTTP and SOCKS5 proxy (works with Orbot), 21 themes with a visual theme
+gallery, 27 languages.
 
 ## What Unchain does not do
 
@@ -67,8 +68,9 @@ a snapshot (December 2026, yt-dlp 2026.12.06, tested from one residential connec
 
 ## Install
 
-Unchain is meant to be published on [Zapstore](https://zapstore.dev). No release has been published
-yet: for now, build from source.
+Download the latest signed APK from [GitHub Releases](https://github.com/Lwb89dev/unchain/releases)
+(pick `arm64-v8a` for most modern phones, or `universal`), or install through
+[Zapstore](https://zapstore.dev). You can also build from source.
 
 ## Build
 
