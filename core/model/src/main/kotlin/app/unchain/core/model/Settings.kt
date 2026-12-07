@@ -3,7 +3,27 @@ package app.unchain.core.model
 import kotlinx.serialization.Serializable
 
 enum class ThemeId {
-    SYSTEM, LIGHT, DARK, AMOLED, GRAPHITE, TERMINAL_GREEN, AMBER, NOSTR_PURPLE, NORD, CATPPUCCIN, GRUVBOX, DRACULA, TOKYO_NIGHT
+    SYSTEM,
+    LIGHT,
+    SAKURA,
+    LATTE,
+    SOLARIZED_LIGHT,
+    DARK,
+    AMOLED,
+    NOSTR_PURPLE,
+    SYNTHWAVE,
+    SUNSET,
+    OCEAN,
+    FOREST,
+    ROSE_PINE,
+    CATPPUCCIN,
+    TOKYO_NIGHT,
+    DRACULA,
+    NORD,
+    GRUVBOX,
+    GRAPHITE,
+    TERMINAL_GREEN,
+    AMBER,
 }
 
 enum class ProxyType { NONE, HTTP, SOCKS5 }

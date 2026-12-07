@@ -98,17 +98,25 @@ fun policyLabel(policy: UploadPolicy): Int = when (policy) {
 fun themeName(theme: ThemeId): String = when (theme) {
     ThemeId.SYSTEM -> stringResource(R.string.theme_system)
     ThemeId.LIGHT -> stringResource(R.string.theme_light)
+    ThemeId.SAKURA -> "Sakura"
+    ThemeId.LATTE -> "Catppuccin Latte"
+    ThemeId.SOLARIZED_LIGHT -> "Solarized Light"
     ThemeId.DARK -> stringResource(R.string.theme_dark)
     ThemeId.AMOLED -> "AMOLED"
+    ThemeId.NOSTR_PURPLE -> "Nostr Purple"
+    ThemeId.SYNTHWAVE -> "Synthwave '84"
+    ThemeId.SUNSET -> "Sunset"
+    ThemeId.OCEAN -> "Ocean"
+    ThemeId.FOREST -> "Forest"
+    ThemeId.ROSE_PINE -> "Rosé Pine"
+    ThemeId.CATPPUCCIN -> "Catppuccin Mocha"
+    ThemeId.TOKYO_NIGHT -> "Tokyo Night"
+    ThemeId.DRACULA -> "Dracula"
+    ThemeId.NORD -> "Nord"
+    ThemeId.GRUVBOX -> "Gruvbox"
     ThemeId.GRAPHITE -> "Graphite"
     ThemeId.TERMINAL_GREEN -> "Terminal Green"
     ThemeId.AMBER -> "Amber"
-    ThemeId.NOSTR_PURPLE -> "Nostr Purple"
-    ThemeId.NORD -> "Nord"
-    ThemeId.CATPPUCCIN -> "Catppuccin"
-    ThemeId.GRUVBOX -> "Gruvbox"
-    ThemeId.DRACULA -> "Dracula"
-    ThemeId.TOKYO_NIGHT -> "Tokyo Night"
 }
 
 @Composable
