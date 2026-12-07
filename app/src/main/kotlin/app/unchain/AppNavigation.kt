@@ -5,14 +5,25 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
@@ -67,12 +78,17 @@ import app.unchain.feature.settings.SettingsScreen
 import app.unchain.feature.settings.StoragePage
 import app.unchain.feature.transfers.TransfersScreen
 
-private enum class Tab(val route: String, val label: Int, val icon: ImageVector) {
-    HOME("home", Strings.string.nav_home, Icons.Outlined.Home),
-    TRANSFERS("transfers", Strings.string.nav_transfers, Icons.Outlined.SwapVert),
-    LIBRARY("library", Strings.string.nav_library, Icons.Outlined.VideoLibrary),
-    BLOSSOM("blossom", Strings.string.nav_blossom, Icons.Outlined.Cloud),
-    SETTINGS("settings", Strings.string.nav_settings, Icons.Outlined.Settings),
+private enum class Tab(
+    val route: String,
+    val label: Int,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+) {
+    HOME("home", Strings.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
+    TRANSFERS("transfers", Strings.string.nav_transfers, Icons.Outlined.SwapVert, Icons.Filled.SwapVert),
+    LIBRARY("library", Strings.string.nav_library, Icons.Outlined.VideoLibrary, Icons.Filled.VideoLibrary),
+    BLOSSOM("blossom", Strings.string.nav_blossom, Icons.Outlined.Cloud, Icons.Filled.Cloud),
+    SETTINGS("settings", Strings.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings),
 }
 
 @Composable
@@ -122,13 +138,38 @@ fun AppNavigation(
         onDestinationConsumed()
     }
 
+    val tasks by container.transfers.tasks.collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeTransfers = remember(tasks) { tasks.count { !it.state.isFinished } }
+    val failedTransfers = remember(tasks) { tasks.count { it.state == TaskState.FAILED } }
+
     NavigationSuiteScaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         navigationSuiteItems = {
             Tab.entries.forEach { target ->
+                val selected = tab == target
                 item(
-                    selected = tab == target,
+                    selected = selected,
                     onClick = { open(target) },
-                    icon = { Icon(target.icon, contentDescription = null) },
+                    icon = {
+                        val iconVector = if (selected) target.selectedIcon else target.icon
+                        if (target == Tab.TRANSFERS && (activeTransfers > 0 || failedTransfers > 0)) {
+                            BadgedBox(
+                                badge = {
+                                    if (activeTransfers > 0) {
+                                        Badge(containerColor = MaterialTheme.colorScheme.primary) {
+                                            Text(if (activeTransfers > 99) "99+" else activeTransfers.toString())
+                                        }
+                                    } else {
+                                        Badge(containerColor = MaterialTheme.colorScheme.error)
+                                    }
+                                },
+                            ) {
+                                Icon(iconVector, contentDescription = null)
+                            }
+                        } else {
+                            Icon(iconVector, contentDescription = null)
+                        }
+                    },
                     // Some languages have long words: shrink them rather than cut them.
                     label = {
                         Text(
@@ -142,7 +183,14 @@ fun AppNavigation(
             }
         },
     ) {
-        NavHost(navigation, startDestination = Tab.HOME.route) {
+        NavHost(
+            navController = navigation,
+            startDestination = Tab.HOME.route,
+            enterTransition = { fadeIn(animationSpec = tween(180)) },
+            exitTransition = { fadeOut(animationSpec = tween(140)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(180)) },
+            popExitTransition = { fadeOut(animationSpec = tween(140)) },
+        ) {
             composable(Tab.HOME.route) {
                 HomeScreen(
                     incoming = incoming,
@@ -151,6 +199,7 @@ fun AppNavigation(
                     onOpenServers = servers,
                     onOpenTransfers = { open(Tab.TRANSFERS) },
                     onOpenItem = ::item,
+                    onOpenAppearance = { page(SettingsPage.APPEARANCE) },
                 )
             }
             composable(Tab.TRANSFERS.route) { TransfersScreen(onOpenItem = ::item, onCompose = ::compose) }
@@ -163,7 +212,7 @@ fun AppNavigation(
                     onCompose = ::compose,
                 )
             }
-            composable(Tab.SETTINGS.route) { SettingsScreen(onOpen = ::page) }
+            composable(Tab.SETTINGS.route) { SettingsScreen(versionName = BuildConfig.VERSION_NAME, onOpen = ::page) }
             composable("item/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { backStack ->
                 ItemScreen(
                     id = backStack.arguments?.getLong("id") ?: 0,
