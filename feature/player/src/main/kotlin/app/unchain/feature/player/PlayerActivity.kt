@@ -18,16 +18,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,13 +138,20 @@ class PlayerActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize().then(if (fullscreen) Modifier else Modifier.safeDrawingPadding()),
                     )
                     if (!inPictureInPicture) {
-                        Row(Modifier.safeDrawingPadding().padding(8.dp).align(Alignment.TopStart)) {
-                            IconButton(onClick = { finish() }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
+                        Row(
+                            Modifier.safeDrawingPadding().padding(10.dp).align(Alignment.TopStart),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.55f)) {
+                                IconButton(onClick = { finish() }) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
+                                }
                             }
                             if (supportsPictureInPicture() && !audio) {
-                                IconButton(onClick = { enterPictureInPicture() }) {
-                                    Icon(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.picture_in_picture), tint = Color.White)
+                                Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.55f)) {
+                                    IconButton(onClick = { enterPictureInPicture() }) {
+                                        Icon(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.picture_in_picture), tint = Color.White)
+                                    }
                                 }
                             }
                         }

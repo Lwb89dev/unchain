@@ -2,7 +2,7 @@ package app.unchain.feature.library
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,14 +17,22 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -44,8 +52,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +70,8 @@ import app.unchain.core.ui.Hint
 import app.unchain.core.ui.LocalServices
 import app.unchain.core.ui.R
 import app.unchain.core.ui.Screen
+import app.unchain.core.ui.SearchField
+import app.unchain.core.ui.SurfaceCard
 import app.unchain.core.ui.Thumbnail
 import app.unchain.core.ui.formatBytes
 import app.unchain.core.ui.formatDuration
@@ -126,7 +139,16 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
                 }
                 DropdownMenu(expanded = sorting, onDismissRequest = { sorting = false }) {
                     LibrarySort.entries.forEach {
-                        DropdownMenuItem(text = { Text(stringResource(sortLabel(it))) }, onClick = { sort = it; sorting = false })
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(sortLabel(it)),
+                                    fontWeight = if (it == sort) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (it == sort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                )
+                            },
+                            onClick = { sort = it; sorting = false },
+                        )
                     }
                 }
             }
@@ -161,45 +183,72 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
         },
     ) { modifier ->
         Column(modifier) {
-            OutlinedTextField(
+            SearchField(
                 value = text,
                 onValueChange = { text = it },
-                label = { Text(stringResource(R.string.search)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                placeholder = stringResource(R.string.search),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(kind == MediaKind.VIDEO, { kind = MediaKind.VIDEO.takeIf { kind != it } }, { Text(stringResource(R.string.videos)) })
-                FilterChip(kind == MediaKind.AUDIO, { kind = MediaKind.AUDIO.takeIf { kind != it } }, { Text(stringResource(R.string.audio)) })
-                FilterChip(favorites, { favorites = !favorites }, { Text(stringResource(R.string.favorites)) })
                 FilterChip(
-                    upload == UploadFilter.UPLOADED,
-                    { upload = if (upload == UploadFilter.UPLOADED) UploadFilter.ANY else UploadFilter.UPLOADED },
-                    { Text(stringResource(R.string.uploaded)) },
+                    selected = kind == MediaKind.VIDEO,
+                    onClick = { kind = MediaKind.VIDEO.takeIf { kind != it } },
+                    leadingIcon = { Icon(Icons.Outlined.Movie, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text(stringResource(R.string.videos)) },
                 )
                 FilterChip(
-                    upload == UploadFilter.NOT_UPLOADED,
-                    { upload = if (upload == UploadFilter.NOT_UPLOADED) UploadFilter.ANY else UploadFilter.NOT_UPLOADED },
-                    { Text(stringResource(R.string.not_uploaded)) },
+                    selected = kind == MediaKind.AUDIO,
+                    onClick = { kind = MediaKind.AUDIO.takeIf { kind != it } },
+                    leadingIcon = { Icon(Icons.Outlined.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text(stringResource(R.string.audio)) },
+                )
+                FilterChip(
+                    selected = favorites,
+                    onClick = { favorites = !favorites },
+                    leadingIcon = {
+                        Icon(
+                            if (favorites) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                    label = { Text(stringResource(R.string.favorites)) },
+                )
+                FilterChip(
+                    selected = upload == UploadFilter.UPLOADED,
+                    onClick = { upload = if (upload == UploadFilter.UPLOADED) UploadFilter.ANY else UploadFilter.UPLOADED },
+                    leadingIcon = { Icon(Icons.Outlined.CloudDone, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text(stringResource(R.string.uploaded)) },
+                )
+                FilterChip(
+                    selected = upload == UploadFilter.NOT_UPLOADED,
+                    onClick = { upload = if (upload == UploadFilter.NOT_UPLOADED) UploadFilter.ANY else UploadFilter.NOT_UPLOADED },
+                    leadingIcon = { Icon(Icons.Outlined.CloudOff, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text(stringResource(R.string.not_uploaded)) },
                 )
                 collections.forEach { entry ->
                     FilterChip(
-                        collection == entry.id,
-                        { collection = entry.id.takeIf { collection != entry.id } },
-                        { Text("${entry.name} (${entry.itemCount})") },
+                        selected = collection == entry.id,
+                        onClick = { collection = entry.id.takeIf { collection != entry.id } },
+                        leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        label = { Text("${entry.name} (${entry.itemCount})") },
                     )
                 }
-                platforms.forEach { name -> FilterChip(platform == name, { platform = name.takeIf { platform != name } }, { Text(name) }) }
-                tags.forEach { name -> FilterChip(tag == name, { tag = name.takeIf { tag != name } }, { Text("#$name") }) }
+                platforms.forEach { name ->
+                    FilterChip(platform == name, { platform = name.takeIf { platform != name } }, { Text(name) })
+                }
+                tags.forEach { name ->
+                    FilterChip(tag == name, { tag = name.takeIf { tag != name } }, { Text("#$name") })
+                }
             }
             if (items.isEmpty()) {
                 EmptyState(Icons.Outlined.VideoLibrary, stringResource(R.string.library_empty))
             } else {
                 LazyVerticalGrid(
-                    columns = if (grid) GridCells.Adaptive(160.dp) else GridCells.Fixed(1),
+                    columns = if (grid) GridCells.Adaptive(164.dp) else GridCells.Fixed(1),
                     contentPadding = PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -216,8 +265,17 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { newCollection = false },
+            shape = MaterialTheme.shapes.extraLarge,
             title = { Text(stringResource(R.string.new_collection)) },
-            text = { OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.name)) }, singleLine = true) },
+            text = {
+                OutlinedTextField(
+                    name,
+                    { name = it.take(60) },
+                    label = { Text(stringResource(R.string.name)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                )
+            },
             confirmButton = {
                 TextButton(
                     enabled = name.isNotBlank(),
@@ -234,37 +292,98 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
 
 @Composable
 private fun details(item: MediaItem): String = listOfNotNull(
-    item.durationSeconds?.let { formatDuration(it) },
     formatBytes(item.size),
     item.platform,
 ).joinToString(" · ")
 
 @Composable
 private fun GridEntry(item: MediaItem, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box {
-            Thumbnail(item.thumbnailPath, Modifier.fillMaxWidth().aspectRatio(16f / 9f), item.kind)
-            if (item.favorite) {
-                Icon(
-                    Icons.Outlined.Favorite,
-                    contentDescription = stringResource(R.string.favorite),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
-                )
-            }
+    SurfaceCard(
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(0.dp),
+        onClick = onClick,
+    ) {
+        Thumbnail(
+            model = item.thumbnailPath,
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            kind = item.kind,
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            duration = item.durationSeconds?.let(::formatDuration),
+            scrim = true,
+            overlay = {
+                if (item.favorite) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(6.dp)
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Favorite,
+                            contentDescription = stringResource(R.string.favorite),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+            },
+        )
+        Column(
+            modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                item.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Hint(details(item))
         }
-        Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-        Hint(details(item))
     }
 }
 
 @Composable
 private fun ListEntry(item: MediaItem, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Thumbnail(item.thumbnailPath, Modifier.size(width = 112.dp, height = 63.dp), item.kind)
-        Column(Modifier.weight(1f)) {
-            Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Hint(details(item))
+    SurfaceCard(
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(10.dp),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Thumbnail(
+                model = item.thumbnailPath,
+                modifier = Modifier.size(width = 120.dp, height = 68.dp),
+                kind = item.kind,
+                duration = item.durationSeconds?.let(::formatDuration),
+                scrim = true,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    item.title,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Hint(details(item))
+            }
+            if (item.favorite) {
+                Icon(
+                    Icons.Filled.Favorite,
+                    contentDescription = stringResource(R.string.favorite),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

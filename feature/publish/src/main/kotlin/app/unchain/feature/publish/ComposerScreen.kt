@@ -2,21 +2,35 @@ package app.unchain.feature.publish
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Publish
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +65,7 @@ import app.unchain.core.ui.R
 import app.unchain.core.ui.Screen
 import app.unchain.core.ui.ScrollColumn
 import app.unchain.core.ui.SectionHeader
+import app.unchain.core.ui.SurfaceCard
 import app.unchain.core.ui.SwitchRow
 import app.unchain.core.ui.copyToClipboard
 import app.unchain.core.ui.formatDate
@@ -175,132 +190,190 @@ private fun Composer(
     }
 
     ScrollColumn(modifier) {
-        LabeledValue(stringResource(R.string.link), primary.url, copyable = true)
-        LabeledValue("SHA-256", sha256, copyable = true, monospace = true)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = {
-                context.copyToClipboard(primary.url)
-                actions.message(copied)
-            }) { Text(stringResource(R.string.copy_link)) }
-            // Opens the system sheet: OUTKAST, Mialuna, Amethyst, Primal or any other app.
-            FilledTonalButton(onClick = { context.shareText(primary.url) }) { Text(stringResource(R.string.share_link)) }
-            OutlinedButton(onClick = { export.launch("${sha256.take(16)}.json") }) { Text(stringResource(R.string.export_metadata)) }
-        }
-
-        SectionHeader(stringResource(R.string.publication))
-        val labels = publicationTypes(mime)
-        Picker(
-            stringResource(R.string.publication_type), type, labels,
-            { "${stringResource(typeLabel(it))} (kind ${it.kind})" }, { type = it }, Modifier.fillMaxWidth(),
-        )
-        if (copies.size > 1) {
-            Picker(
-                stringResource(R.string.primary_server), primary, copies,
-                { UrlPolicy.hostOf(it.server) ?: it.server }, { primaryServer = it.server }, Modifier.fillMaxWidth(),
-            )
-        }
-        if (type != PublicationType.NOTE) {
-            OutlinedTextField(title, { title = it.take(300) }, label = { Text(stringResource(R.string.title)) }, modifier = Modifier.fillMaxWidth())
-        }
-        OutlinedTextField(
-            text, { text = it.take(10_000) },
-            label = { Text(stringResource(R.string.text)) },
-            minLines = 3,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            hashtags, { hashtags = it.take(500) },
-            label = { Text(stringResource(R.string.hashtags)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        SwitchRow(stringResource(R.string.content_warning), warn, { warn = it })
-        if (warn) {
-            OutlinedTextField(
-                warning, { warning = it.take(200) },
-                label = { Text(stringResource(R.string.content_warning_reason)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        SwitchRow(stringResource(R.string.credit_source), credit, { credit = it }, stringResource(R.string.credit_source_hint))
-        if (credit) {
-            OutlinedTextField(
-                attribution, { attribution = it.take(1_000) },
-                label = { Text(stringResource(R.string.attribution)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (thumbnail != null && thumbnailUrl == null) {
-            SwitchRow(stringResource(R.string.upload_thumbnail), sendThumbnail, { sendThumbnail = it }, stringResource(R.string.upload_thumbnail_hint))
-        }
-
-        SectionHeader(stringResource(R.string.relays))
-        relays.forEach { relay ->
-            val checked = relay !in excluded
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .clickable { excluded = if (checked) excluded + relay else excluded - relay },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = checked, onCheckedChange = null)
-                Text(relay, Modifier.padding(start = 8.dp))
+        SurfaceCard {
+            SectionHeader(stringResource(R.string.link), icon = Icons.Outlined.Link)
+            LabeledValue(stringResource(R.string.link), primary.url, copyable = true)
+            LabeledValue("SHA-256", sha256, copyable = true, monospace = true)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = {
+                        context.copyToClipboard(primary.url)
+                        actions.message(copied)
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.copy_link))
+                }
+                // Opens the system sheet: OUTKAST, Mialuna, Amethyst, Primal or any other app.
+                FilledTonalButton(
+                    onClick = { context.shareText(primary.url) },
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.share_link))
+                }
+                OutlinedButton(
+                    onClick = { export.launch("${sha256.take(16)}.json") },
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text(stringResource(R.string.export_metadata)) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                newRelay, { newRelay = it },
-                label = { Text(stringResource(R.string.add_relay)) },
-                placeholder = { Text("wss://") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
+
+        SurfaceCard {
+            SectionHeader(stringResource(R.string.publication), icon = Icons.Outlined.Edit)
+            val labels = publicationTypes(mime)
+            Picker(
+                stringResource(R.string.publication_type), type, labels,
+                { "${stringResource(typeLabel(it))} (kind ${it.kind})" }, { type = it }, Modifier.fillMaxWidth(),
             )
-            TextButton(
-                enabled = UrlPolicy.normalizeRelay(newRelay) != null,
-                onClick = {
-                    added = added + UrlPolicy.normalizeRelay(newRelay)!!
-                    newRelay = ""
-                },
-            ) { Text(stringResource(R.string.add)) }
+            if (copies.size > 1) {
+                Picker(
+                    stringResource(R.string.primary_server), primary, copies,
+                    { UrlPolicy.hostOf(it.server) ?: it.server }, { primaryServer = it.server }, Modifier.fillMaxWidth(),
+                )
+            }
+            if (type != PublicationType.NOTE) {
+                OutlinedTextField(
+                    title, { title = it.take(300) },
+                    label = { Text(stringResource(R.string.title)) },
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            OutlinedTextField(
+                text, { text = it.take(10_000) },
+                label = { Text(stringResource(R.string.text)) },
+                minLines = 3,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                hashtags, { hashtags = it.take(500) },
+                label = { Text(stringResource(R.string.hashtags)) },
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SwitchRow(stringResource(R.string.content_warning), warn, { warn = it })
+            AnimatedVisibility(visible = warn) {
+                OutlinedTextField(
+                    warning, { warning = it.take(200) },
+                    label = { Text(stringResource(R.string.content_warning_reason)) },
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            SwitchRow(stringResource(R.string.credit_source), credit, { credit = it }, stringResource(R.string.credit_source_hint))
+            AnimatedVisibility(visible = credit) {
+                OutlinedTextField(
+                    attribution, { attribution = it.take(1_000) },
+                    label = { Text(stringResource(R.string.attribution)) },
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (thumbnail != null && thumbnailUrl == null) {
+                SwitchRow(stringResource(R.string.upload_thumbnail), sendThumbnail, { sendThumbnail = it }, stringResource(R.string.upload_thumbnail_hint))
+            }
         }
 
-        TextButton(onClick = { preview = !preview }) { Text(stringResource(R.string.preview)) }
-        if (preview) {
-            Text(
-                previewJson(PublicationBuilder.build(draft(thumbnailUrl))),
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
-            )
+        SurfaceCard {
+            SectionHeader(stringResource(R.string.relays), icon = Icons.Outlined.Hub, badge = "${selected.size}/${relays.size}")
+            relays.forEach { relay ->
+                val checked = relay !in excluded
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .heightIn(min = 48.dp)
+                        .clickable { excluded = if (checked) excluded + relay else excluded - relay },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = checked, onCheckedChange = null)
+                    Text(relay, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    newRelay, { newRelay = it },
+                    label = { Text(stringResource(R.string.add_relay)) },
+                    placeholder = { Text("wss://") },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    enabled = UrlPolicy.normalizeRelay(newRelay) != null,
+                    onClick = {
+                        added = added + UrlPolicy.normalizeRelay(newRelay)!!
+                        newRelay = ""
+                    },
+                ) { Text(stringResource(R.string.add)) }
+            }
         }
-        Notice(stringResource(R.string.publish_public_notice))
-        Button(onClick = { confirm = true }, enabled = !sending && selected.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-            if (sending) CircularProgressIndicator() else Text(stringResource(R.string.publish))
+
+        SurfaceCard {
+            TextButton(onClick = { preview = !preview }) {
+                Icon(Icons.Outlined.Code, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.preview))
+            }
+            AnimatedVisibility(visible = preview) {
+                Text(
+                    previewJson(PublicationBuilder.build(draft(thumbnailUrl))),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                )
+            }
+            Notice(stringResource(R.string.publish_public_notice))
+            Button(
+                onClick = { confirm = true },
+                enabled = !sending && selected.isNotEmpty(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (sending) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Outlined.Publish, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.publish))
+                }
+            }
         }
 
         result?.let { outcome ->
-            SectionHeader(stringResource(if (outcome.accepted) R.string.published_ok else R.string.error_publish_rejected))
-            outcome.acks.forEach { ack ->
-                Hint((if (ack.accepted) "✓ " else "✗ ") + ack.relay + ack.message.takeIf { it.isNotBlank() }?.let { " — $it" }.orEmpty())
+            SurfaceCard {
+                SectionHeader(stringResource(if (outcome.accepted) R.string.published_ok else R.string.error_publish_rejected))
+                outcome.acks.forEach { ack ->
+                    Hint((if (ack.accepted) "✓ " else "✗ ") + ack.relay + ack.message.takeIf { it.isNotBlank() }?.let { " — $it" }.orEmpty())
+                }
             }
         }
 
         if (history.isNotEmpty()) {
-            SectionHeader(stringResource(R.string.past_publications))
-            history.forEach { record ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Hint(
-                        "kind ${record.kind} · ${formatDate(record.createdAt)} · ${record.accepted.size}✓ ${record.rejected.size}✗",
-                        Modifier.weight(1f),
-                    )
-                    TextButton(
-                        enabled = !sending && selected.isNotEmpty() && record.pubkey == owner,
-                        onClick = {
-                            actions.run {
-                                val event = NostrEvent.fromJson(record.eventJson) ?: return@run
-                                result = services.publisher.republish(event, selected)
-                            }
-                        },
-                    ) { Text(stringResource(R.string.send_again)) }
+            SurfaceCard {
+                SectionHeader(stringResource(R.string.past_publications), icon = Icons.Outlined.History, badge = history.size.toString())
+                history.forEach { record ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Hint(
+                            "kind ${record.kind} · ${formatDate(record.createdAt)} · ${record.accepted.size}✓ ${record.rejected.size}✗",
+                            Modifier.weight(1f),
+                        )
+                        TextButton(
+                            enabled = !sending && selected.isNotEmpty() && record.pubkey == owner,
+                            onClick = {
+                                actions.run {
+                                    val event = NostrEvent.fromJson(record.eventJson) ?: return@run
+                                    result = services.publisher.republish(event, selected)
+                                }
+                            },
+                        ) { Text(stringResource(R.string.send_again)) }
+                    }
                 }
             }
         }
