@@ -6,19 +6,6 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- Pre-configured 4 verified free public Blossom servers (`blossom.primal.net`, `blossom.band`,
-  `nostr.download`, `blossom.yakihonne.com`) for new accounts and empty server lists, with
-  one-tap quick-add chips on the Servers screen and automatic `FAILOVER` upload policy by default.
-
-### Fixed
-
-- Blossom authentication fallback: retry standard padded Base64 when a server rejects BUD-11
-  unpadded base64url with HTTP `400` (fixes uploads to `blossom.primal.net`, `blossom.band`,
-  `nostr.download`, `blossom.yakihonne.com` and similar BUD-02 servers), cache the server's
-  preferred encoding after preflight, and surface plain-text server error bodies in failure details.
-
 ## [0.1.0] - 2026-12-07
 
 First public release.
@@ -31,7 +18,13 @@ First public release.
   and recovery.
 - Library with grid/list cards, duration and resolution overlays, collections, filters, formatted
   descriptions and built-in player with PiP and background audio.
-- Blossom upload, mirroring, listing, verification and deletion across several servers.
+- Blossom upload, mirroring, listing, verification and deletion across several servers, with 4
+  verified free public Blossom servers pre-configured (`blossom.primal.net`, `blossom.band`,
+  `nostr.download`, `blossom.yakihonne.com`), one-tap quick-add chips, and automatic `FAILOVER`
+  upload policy by default.
+- Blossom authentication fallback supporting both BUD-11 base64url and standard padded Base64
+  (including servers that return HTTP `400` on unpadded base64url such as `blossom.primal.net`),
+  with per-server encoding caching and plain-text error reporting.
 - Nostr sign in with Amber and other NIP-55 signer apps (including explicit Android package
   queries, direct `nostrsigner:` fallback and multi-format background signing), remote signers
   (NIP-46) or an imported key; multiple accounts; publication composer with source attribution.
