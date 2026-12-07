@@ -64,6 +64,7 @@ interface BlossomClient {
 class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient {
 
     private val capabilityCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, ServerCapabilities>>()
+    private val prefersLegacyAuth = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     private fun strictClient(): OkHttpClient = client().newBuilder().followRedirects(false).followSslRedirects(false).build()
 
@@ -93,7 +94,18 @@ class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient 
         }
 
     private fun failure(response: Response): UnchainException {
-        val reason = response.header("X-Reason")?.take(300)?.let(Redactor::redact)
+        val headerReason = response.header("X-Reason")?.take(300)?.takeIf { it.isNotBlank() }
+        val bodyReason = if (headerReason == null && response.request.method != "HEAD") {
+            val contentType = response.header("Content-Type").orEmpty()
+            if (contentType.isEmpty() || contentType.startsWith("text/", ignoreCase = true)) {
+                runCatching { response.peekBody(300).string().trim().take(300) }.getOrNull()?.takeIf { it.isNotEmpty() }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+        val reason = (headerReason ?: bodyReason)?.let(Redactor::redact)
         val code = when (response.code) {
             401 -> ErrorCode.UNAUTHORIZED
             402 -> ErrorCode.PAYMENT_REQUIRED
@@ -170,7 +182,7 @@ class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient 
 
     override suspend fun preflight(server: String, sha256: String, size: Long, mime: String, auth: NostrEvent?) {
         if (!capabilities(server).preflight) return
-        withAuthEncodings(auth) { header ->
+        withAuthEncodings(server, auth) { header ->
             val request = Request.Builder().url(url(server, "upload")).head()
                 .header("X-SHA-256", sha256)
                 .header("X-Content-Length", size.toString())
@@ -197,7 +209,7 @@ class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient 
         var incompatible: UnchainException? = null
         for (path in paths) {
             try {
-                return withAuthEncodings(auth) { header -> put(server, path, source, sha256, mime, header, onProgress) }
+                return withAuthEncodings(server, auth) { header -> put(server, path, source, sha256, mime, header, onProgress) }
             } catch (error: UnchainException) {
                 // Only "this endpoint does not exist" justifies trying the other protocol revision.
                 if (error.code != ErrorCode.NOT_FOUND && error.code != ErrorCode.SERVER_INCOMPATIBLE) throw error
@@ -227,15 +239,23 @@ class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient 
         }
     }
 
-    /** Tries the BUD-11 encoding and, only after a 401, the older one. */
-    private suspend fun <T> withAuthEncodings(auth: NostrEvent?, block: suspend (String?) -> T): T {
+    /**
+     * Tries the preferred auth encoding (BUD-11 unpadded base64url by default) and falls back to
+     * standard padded Base64 when a server rejects the header with 401 or 400 (as Primal and several
+     * BUD-02 servers do). Successful fallbacks are cached per server so large uploads succeed first try.
+     */
+    private suspend fun <T> withAuthEncodings(server: String, auth: NostrEvent?, block: suspend (String?) -> T): T {
         if (auth == null) return block(null)
+        val firstLegacy = server in prefersLegacyAuth
         return try {
-            block(BlossomAuth.header(auth))
+            block(BlossomAuth.header(auth, legacy = firstLegacy))
         } catch (error: UnchainException) {
-            if (error.code != ErrorCode.UNAUTHORIZED) throw error
+            if (error.code != ErrorCode.UNAUTHORIZED && error.code != ErrorCode.SERVER_INCOMPATIBLE) throw error
             try {
-                block(BlossomAuth.header(auth, legacy = true))
+                val alternate = !firstLegacy
+                val result = block(BlossomAuth.header(auth, legacy = alternate))
+                if (alternate) prefersLegacyAuth.add(server) else prefersLegacyAuth.remove(server)
+                result
             } catch (_: UnchainException) {
                 throw error
             }
@@ -260,7 +280,7 @@ class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient 
         }
         for (builder in attempts) {
             try {
-                return withAuthEncodings(auth) { header ->
+                return withAuthEncodings(server, auth) { header ->
                     header?.let { builder.header("Authorization", it) }
                     execute(builder.build(), transferClient()) { response ->
                         if (!response.isSuccessful) throw failure(response)
@@ -284,7 +304,7 @@ class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient 
             ?: throw UnchainException(ErrorCode.INVALID_URL, server)
         val httpUrl = target.newBuilder().addQueryParameter("limit", limit.toString())
             .apply { cursor?.let { addQueryParameter("cursor", it) } }.build()
-        return withAuthEncodings(auth) { header ->
+        return withAuthEncodings(server, auth) { header ->
             val request = Request.Builder().url(httpUrl).apply { header?.let { header("Authorization", it) } }.build()
             execute(request) { response ->
                 if (response.code == 404 || response.code == 405 || response.code == 501) {
@@ -299,7 +319,7 @@ class HttpBlossomClient(private val client: () -> OkHttpClient) : BlossomClient 
     }
 
     override suspend fun delete(server: String, sha256: String, auth: NostrEvent?) {
-        withAuthEncodings(auth) { header ->
+        withAuthEncodings(server, auth) { header ->
             val request = Request.Builder().url(url(server, sha256)).delete()
                 .apply { header?.let { header("Authorization", it) } }.build()
             execute(request) { response -> if (!response.isSuccessful) throw failure(response) }

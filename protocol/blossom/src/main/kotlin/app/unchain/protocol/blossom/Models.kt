@@ -139,6 +139,16 @@ data class BlossomUri(
     }
 }
 
+/** Free public Blossom servers verified to accept video uploads without payment or allowlisting. */
+object DefaultBlossomServers {
+    val FREE = listOf(
+        "https://blossom.primal.net",
+        "https://blossom.band",
+        "https://nostr.download",
+        "https://blossom.yakihonne.com",
+    )
+}
+
 /** BUD-03 user server list (kind 10063). */
 object UserServerList {
     fun parse(event: NostrEvent): List<String> =

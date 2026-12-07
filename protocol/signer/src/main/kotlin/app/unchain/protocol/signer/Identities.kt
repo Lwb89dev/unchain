@@ -13,6 +13,7 @@ import app.unchain.core.model.PublicationResult
 import app.unchain.core.model.SignerProvider
 import app.unchain.core.model.SignerType
 import app.unchain.core.security.SecretStore
+import app.unchain.protocol.blossom.DefaultBlossomServers
 import app.unchain.protocol.nostr.DefaultRelays
 import app.unchain.protocol.nostr.Kinds
 import app.unchain.protocol.nostr.Nip05
@@ -105,6 +106,9 @@ class DefaultLoginService(
             addedAt = existing?.addedAt ?: account.addedAt,
         )
         accounts.save(saved)
+        if (accounts.servers(saved.pubkey).isEmpty()) {
+            accounts.setServers(saved.pubkey, DefaultBlossomServers.FREE)
+        }
         accounts.setActive(saved.pubkey)
         scope.launch { runCatching { refreshProfile(saved.pubkey) } }
         return saved

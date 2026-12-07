@@ -67,7 +67,7 @@ data class AppSettings(
     val proxy: ProxySettings = ProxySettings(),
     val connectTimeoutSeconds: Int = 20,
     val readTimeoutSeconds: Int = 60,
-    val uploadPolicy: UploadPolicy = UploadPolicy.PRIMARY_ONLY,
+    val uploadPolicy: UploadPolicy = UploadPolicy.FAILOVER,
     /** Tree URI chosen with the system picker; null saves through MediaStore. */
     val saveTreeUri: String? = null,
     val engineChannel: EngineChannel = EngineChannel.STABLE,

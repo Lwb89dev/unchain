@@ -6,6 +6,19 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pre-configured 4 verified free public Blossom servers (`blossom.primal.net`, `blossom.band`,
+  `nostr.download`, `blossom.yakihonne.com`) for new accounts and empty server lists, with
+  one-tap quick-add chips on the Servers screen and automatic `FAILOVER` upload policy by default.
+
+### Fixed
+
+- Blossom authentication fallback: retry standard padded Base64 when a server rejects BUD-11
+  unpadded base64url with HTTP `400` (fixes uploads to `blossom.primal.net`, `blossom.band`,
+  `nostr.download`, `blossom.yakihonne.com` and similar BUD-02 servers), cache the server's
+  preferred encoding after preflight, and surface plain-text server error bodies in failure details.
+
 ## [0.1.0] - 2026-12-07
 
 First public release.

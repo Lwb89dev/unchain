@@ -23,6 +23,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 class FakeBlossomServer(
     /** BUD-13 endpoints; false imitates a server that only speaks BUD-02/04. */
     var pathEndpoints: Boolean = true,
+    /** Imitates servers (such as blossom.primal.net) that reject unpadded base64url with HTTP 400. */
+    var requireLegacyBase64With400: Boolean = false,
 ) : AutoCloseable {
     private val server = MockWebServer()
     val blobs = ConcurrentHashMap<String, ByteArray>()
@@ -85,13 +87,19 @@ class FakeBlossomServer(
         return response(204, "", "Allow" to methods, "Access-Control-Allow-Methods" to methods)
     }
 
-    /** BUD-11 validation. Returns the token, or null when it must be refused. */
+    /** BUD-11 (or strict legacy standard Base64 when [requireLegacyBase64With400] is set) validation. */
     private fun token(request: RecordedRequest, verb: String, hash: String?): NostrEvent? {
         val header = request.headers["Authorization"] ?: return null
         if (!header.startsWith("Nostr ")) return null
         val encoded = header.removePrefix("Nostr ")
-        if (encoded.any { it == '=' || it == '+' || it == '/' }) return null
-        val event = NostrEvent.fromJson(Base64.getUrlDecoder().decode(encoded).decodeToString()) ?: return null
+        val decoded = if (requireLegacyBase64With400) {
+            if (encoded.length % 4 != 0 || encoded.any { it == '-' || it == '_' }) return null
+            runCatching { Base64.getDecoder().decode(encoded).decodeToString() }.getOrNull() ?: return null
+        } else {
+            if (encoded.any { it == '=' || it == '+' || it == '/' }) return null
+            runCatching { Base64.getUrlDecoder().decode(encoded).decodeToString() }.getOrNull() ?: return null
+        }
+        val event = NostrEvent.fromJson(decoded) ?: return null
         val now = nowSeconds()
         val servers = event.tagValues("server")
         val valid = event.kind == 24242 && event.verify() && event.createdAt <= now &&
@@ -103,16 +111,20 @@ class FakeBlossomServer(
         return event.takeIf { valid }
     }
 
+    private fun authFailure(): MockResponse =
+        if (requireLegacyBase64With400) response(400, "invalid base64 for auth event", "Content-Type" to "text/plain")
+        else reason(401, "bad token")
+
     private fun preflight(request: RecordedRequest): MockResponse {
         rejectUploadWith?.let { return reason(it, "preflight says no") }
-        token(request, "upload", request.headers["X-SHA-256"]) ?: return reason(401, "bad token")
+        token(request, "upload", request.headers["X-SHA-256"]) ?: return authFailure()
         return response(200)
     }
 
     private fun upload(request: RecordedRequest, pathHash: String?): MockResponse {
         val bytes = request.body?.toByteArray() ?: ByteArray(0)
         val actual = sha256(bytes).toHex()
-        token(request, "upload", pathHash ?: actual) ?: return reason(401, "bad token")
+        token(request, "upload", pathHash ?: actual) ?: return authFailure()
         rejectUploadWith?.let { return reason(it, "rejected by test") }
         if (pathHash != null && pathHash != actual) return reason(409, "hash mismatch")
         return store(bytes, actual, request.headers["Content-Type"])

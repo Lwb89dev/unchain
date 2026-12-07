@@ -1,18 +1,22 @@
 package app.unchain.feature.blossom
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -52,6 +56,7 @@ import app.unchain.core.ui.ScrollColumn
 import app.unchain.core.ui.SurfaceCard
 import app.unchain.core.ui.policyLabel
 import app.unchain.core.ui.rememberActions
+import app.unchain.protocol.blossom.DefaultBlossomServers
 
 @Composable
 fun ServersScreen(onBack: () -> Unit) {
@@ -99,6 +104,26 @@ fun ServersScreen(onBack: () -> Unit) {
                             }
                         },
                     ) { Text(stringResource(R.string.add)) }
+                }
+                val suggestions = DefaultBlossomServers.FREE.filter { it !in servers }
+                if (suggestions.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        suggestions.forEach { suggested ->
+                            AssistChip(
+                                onClick = {
+                                    actions.run {
+                                        services.accounts.setServers(owner, (servers + suggested).distinct())
+                                        checks = checks + (suggested to services.blossom.test(suggested))
+                                    }
+                                },
+                                leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(UrlPolicy.hostOf(suggested) ?: suggested) },
+                            )
+                        }
+                    }
                 }
             }
 

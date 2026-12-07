@@ -41,6 +41,7 @@ import app.unchain.engine.ytdlp.YtDlpDownloadEngine
 import app.unchain.engine.ytdlp.YtDlpOptions
 import app.unchain.engine.ytdlp.YtDlpRunner
 import app.unchain.engine.ytdlp.update.EngineUpdater
+import app.unchain.protocol.blossom.DefaultBlossomServers
 import app.unchain.protocol.blossom.HttpBlossomClient
 import app.unchain.protocol.nostr.DefaultRelays
 import app.unchain.protocol.nostr.relay.OkHttpRelayClient
@@ -162,6 +163,12 @@ class AppContainer(private val application: Application) : AppServices {
         runBlocking(Dispatchers.IO) {
             settings.load()
             accounts.load()
+            // Ensure every identity starts with verified free public Blossom servers ready to use.
+            (listOf("") + accounts.accounts.value.map { it.pubkey }).forEach { owner ->
+                if (accounts.servers(owner).isEmpty()) {
+                    accounts.setServers(owner, DefaultBlossomServers.FREE)
+                }
+            }
         }
         notifications.createChannels()
         notifications.watch(scope, transfers.tasks, signerBridge)

@@ -95,6 +95,19 @@ class BlossomClientTest {
     }
 
     @Test
+    fun fallsBackToStandardBase64WhenServerRejectsBase64UrlWith400() = runBlocking {
+        FakeBlossomServer(pathEndpoints = false, requireLegacyBase64With400 = true).use { server ->
+            val auth = token(BlossomAuth.Verb.UPLOAD, server.url)
+            client.preflight(server.url, hash, source.length, "video/mp4", auth)
+            val blob = client.upload(server.url, source, hash, "video/mp4", auth)
+            assertEquals(hash, blob.sha256)
+            assertEquals(content.size.toLong(), blob.size)
+            // Preflight cached the legacy preference so PUT /upload was only sent once.
+            assertEquals(1, server.requests.count { it == "PUT /upload" })
+        }
+    }
+
+    @Test
     fun aMissingBlobIsNotAnError() = runBlocking {
         FakeBlossomServer().use { server -> assertNull(client.head(server.url, hash)) }
     }
