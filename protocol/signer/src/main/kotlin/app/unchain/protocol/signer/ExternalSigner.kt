@@ -151,7 +151,7 @@ class ExternalSigner(
         queryProvider(type, payload, peer)?.let { return it }
         val requestId = UUID.randomUUID().toString()
         val intent = Intent(Intent.ACTION_VIEW, signerUri(payload)).apply {
-            setPackage(packageName)
+            if (packageName.isNotBlank()) setPackage(packageName)
             putExtra("type", type)
             putExtra("id", requestId)
             putExtra("current_user", pubkey)
@@ -161,39 +161,63 @@ class ExternalSigner(
         if (!response.ok) throw UnchainException(ErrorCode.SIGNER_UNAVAILABLE, "the signer app failed or was closed")
         val data = response.data ?: throw UnchainException(ErrorCode.SIGNER_UNAVAILABLE, "the signer returned nothing")
         if (data.getBooleanExtra("rejected", false)) throw UnchainException(ErrorCode.SIGNATURE_REJECTED)
-        return Answer(data.getStringExtra("result"), data.getStringExtra("event"))
+        return Answer(data.getStringExtra("result") ?: data.getStringExtra("signature"), data.getStringExtra("event"))
     }
 
     /** Silent path, available once the user chose to remember an approval. Null means "ask". */
     private suspend fun queryProvider(type: String, payload: String, peer: String?): Answer? = withContext(Dispatchers.IO) {
+        if (packageName.isBlank()) return@withContext null
         val uri = Uri.parse("content://$packageName.${type.uppercase()}")
-        try {
-            resolver.query(uri, arrayOf(payload, peer.orEmpty(), pubkey), null, null, null)?.use { cursor ->
-                // A remembered "always reject" must not turn into a pop-up.
-                if (cursor.getColumnIndex("rejected") >= 0) throw UnchainException(ErrorCode.SIGNATURE_REJECTED)
-                if (!cursor.moveToFirst()) return@use null
-                val result = cursor.getColumnIndex("result").takeIf { it >= 0 }?.let(cursor::getString)
-                val event = cursor.getColumnIndex("event").takeIf { it >= 0 }?.let(cursor::getString)
-                if (result == null && event == null) null else Answer(result, event)
+        // Different NIP-55 signers (including older vs newer Amber builds) key users by hex pubkey or npub.
+        val userKeys = listOf(pubkey, Nip19.npub(pubkey))
+        for (user in userKeys) {
+            try {
+                val found = resolver.query(uri, arrayOf(payload, peer.orEmpty(), user), null, null, null)?.use { cursor ->
+                    // A remembered "always reject" must not turn into a pop-up.
+                    if (cursor.getColumnIndex("rejected") >= 0) throw UnchainException(ErrorCode.SIGNATURE_REJECTED)
+                    if (!cursor.moveToFirst()) return@use null
+                    val result = cursor.getColumnIndex("result").takeIf { it >= 0 }?.let(cursor::getString)
+                        ?: cursor.getColumnIndex("signature").takeIf { it >= 0 }?.let(cursor::getString)
+                    val event = cursor.getColumnIndex("event").takeIf { it >= 0 }?.let(cursor::getString)
+                    if (result == null && event == null) null else Answer(result, event)
+                }
+                if (found != null) return@withContext found
+            } catch (error: UnchainException) {
+                throw error
+            } catch (error: Exception) {
+                AppLog.d("ExternalSigner", "background signing unavailable: ${error.javaClass.simpleName}")
+                return@withContext null
             }
-        } catch (error: UnchainException) {
-            throw error
-        } catch (error: Exception) {
-            AppLog.d("ExternalSigner", "background signing unavailable: ${error.javaClass.simpleName}")
-            null
         }
+        null
     }
 }
 
 data class SignerLogin(val pubkey: String, val packageName: String)
 
 object ExternalSigners {
+    const val AMBER_PACKAGE = "com.greenart7c3.nostrsigner"
+    private val KNOWN_AMBER_PACKAGES = listOf(AMBER_PACKAGE, "$AMBER_PACKAGE.debug")
+
     fun installed(context: Context): List<InstalledSigner> {
         val probe = Intent(Intent.ACTION_VIEW, Uri.parse("nostrsigner:"))
         val manager = context.packageManager
-        return manager.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY)
+        val fromIntent = (
+            manager.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY) +
+                manager.queryIntentActivities(probe, 0)
+            )
             .map { InstalledSigner(it.activityInfo.packageName, it.loadLabel(manager).toString()) }
+
+        val knownAmber = KNOWN_AMBER_PACKAGES.mapNotNull { pkg ->
+            runCatching {
+                val appInfo = manager.getApplicationInfo(pkg, 0)
+                InstalledSigner(pkg, manager.getApplicationLabel(appInfo).toString())
+            }.getOrNull()
+        }
+
+        return (fromIntent + knownAmber)
             .distinctBy { it.packageName }
+            .sortedBy { if (it.packageName in KNOWN_AMBER_PACKAGES) 0 else 1 }
     }
 
     /** Asks the signer for the public key, proposing the permissions the app will need. */
@@ -208,7 +232,7 @@ object ExternalSigners {
         }.toString()
         val requestId = UUID.randomUUID().toString()
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("nostrsigner:")).apply {
-            setPackage(packageName)
+            if (packageName.isNotBlank()) setPackage(packageName)
             putExtra("type", "get_public_key")
             putExtra("permissions", permissions)
             putExtra("id", requestId)
@@ -216,11 +240,14 @@ object ExternalSigners {
         val response = bridge.request(requestId, intent)
         if (!response.ok) throw UnchainException(ErrorCode.SIGNER_UNAVAILABLE, "the signer app failed or was closed")
         if (response.data?.getBooleanExtra("rejected", false) == true) throw UnchainException(ErrorCode.SIGNATURE_REJECTED)
-        val raw = response.data?.getStringExtra("result")
+        val raw = response.data?.getStringExtra("result") ?: response.data?.getStringExtra("signature")
         val pubkey = raw?.let { if (it.startsWith("npub1")) Nip19.parsePubkey(it) else it.lowercase() }
         if (pubkey == null || !pubkey.isHex64()) {
             throw UnchainException(ErrorCode.SIGNER_UNAVAILABLE, "the signer returned no public key")
         }
-        return SignerLogin(pubkey, response.data?.getStringExtra("package")?.takeIf { it.isNotBlank() } ?: packageName)
+        val resolvedPackage = response.data?.getStringExtra("package")?.takeIf { it.isNotBlank() }
+            ?: packageName.takeIf { it.isNotBlank() }
+            ?: AMBER_PACKAGE
+        return SignerLogin(pubkey, resolvedPackage)
     }
 }

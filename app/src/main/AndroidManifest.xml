@@ -15,13 +15,20 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
-    <!-- To find NIP-55 signer apps. -->
+    <!-- To find NIP-55 signer apps such as Amber. -->
     <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:scheme="nostrsigner" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="nostrsigner" />
         </intent>
+        <package android:name="com.greenart7c3.nostrsigner" />
+        <package android:name="com.greenart7c3.nostrsigner.debug" />
     </queries>
 
     <application
