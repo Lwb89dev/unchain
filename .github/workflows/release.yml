@@ -66,17 +66,17 @@ jobs:
           UNCHAIN_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: >
           ./gradlew
-          :app:assembleStandardUniversalRelease :app:assembleStandardArm64Release
-          :app:assembleStandardArmv7Release :app:assembleStandardX64Release
+          :app:assembleUniversalRelease :app:assembleArm64Release
+          :app:assembleArmv7Release :app:assembleX64Release
 
       - name: Collect the files
         run: |
           mkdir dist
           apk() { cp app/build/outputs/apk/"$1"/release/*.apk "dist/unchain-$VERSION-$2.apk"; }
-          apk standardUniversal universal
-          apk standardArm64 arm64-v8a
-          apk standardArmv7 armeabi-v7a
-          apk standardX64 x86_64
+          apk universal universal
+          apk arm64 arm64-v8a
+          apk armv7 armeabi-v7a
+          apk x64 x86_64
           cp sbom.cdx.json dist/
           # Corresponding source of the LGPL components (and of the other native ones).
           cp native/work/downloads/* dist/

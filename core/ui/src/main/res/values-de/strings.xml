@@ -99,7 +99,6 @@
     <string name="engine_check">Nach Updates suchen</string>
     <string name="engine_install">%1$s installieren</string>
     <string name="engine_rollback">Zur vorherigen Version zurück</string>
-    <string name="engine_updates_disabled">Diese Version lädt keinen Code nach. Die Engine wird mit der App aktualisiert.</string>
     <string name="engine_up_to_date">Die Engine ist aktuell</string>
     <string name="engine_verification">Updates kommen nur aus den offiziellen yt-dlp-Releases auf GitHub und werden nur bei passender Signatur und Prüfsumme installiert.</string>
     <string name="error_busy">Warte, bis die laufenden Übertragungen fertig sind.</string>

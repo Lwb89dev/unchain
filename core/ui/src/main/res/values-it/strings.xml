@@ -103,7 +103,6 @@
     <string name="engine_check">Cerca aggiornamenti</string>
     <string name="engine_install">Installa %1$s</string>
     <string name="engine_rollback">Torna alla versione precedente</string>
-    <string name="engine_updates_disabled">Questa build non scarica codice. Il motore si aggiorna insieme all’app.</string>
     <string name="engine_up_to_date">Il motore è aggiornato</string>
     <string name="engine_verification">Gli aggiornamenti arrivano solo dalle release ufficiali di yt-dlp su GitHub e vengono installati solo se firma e checksum corrispondono.</string>
     <string name="error_busy">Attendi che finiscano i trasferimenti in corso.</string>

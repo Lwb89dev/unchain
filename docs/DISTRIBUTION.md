@@ -1,37 +1,30 @@
 # Distribution
 
-Nothing has been published to any store yet.
+Unchain is distributed through [Zapstore](https://zapstore.dev) only. Nothing has been published yet.
 
-## GitHub Releases
+## Signing
 
-1. Create a release keystore and keep it safe: losing it means users cannot update.
-2. Add the repository secrets listed at the top of `.github/workflows/release.yml`.
-3. Set `unchain.versionName` and `unchain.versionCode` in `gradle.properties`, update
-   `CHANGELOG.md` and add `fastlane/metadata/android/en-US/changelogs/<code>.txt` for the four
-   version codes (code × 10 + 0…3).
-4. Push the tag `v<versionName>`. The workflow creates a **draft** release with the APKs, checksums,
-   the SBOM and the source archives of the native components. Review it, then publish.
+Every release must be signed with the same key: if it is lost, installed copies can no longer be
+updated. Keep a backup of the keystore and its password somewhere safe, outside the repository.
+Local builds read them from `local.properties` or the environment (see the
+[README](../README.md#release-signing)).
 
-## Zapstore
+## Making a release
 
-After a release is published, run [`zsp`](https://github.com/zapstore/zsp) in the repository with
-your own signer. The listing is in [`zapstore.yaml`](../zapstore.yaml).
-
-## IzzyOnDroid
-
-IzzyOnDroid takes signed APKs from GitHub releases and reads the listing from `fastlane/`. Request
-inclusion in their issue tracker. Their size limit is a likely obstacle: the per-ABI APKs are around
-40 MB because they carry Python, yt-dlp and FFmpeg, so ask about it in the request.
-
-## F-Droid
-
-A draft recipe is in [`fdroid/`](../fdroid/). The `fdroid` distribution never downloads code at run
-time. Open questions before submitting:
-
-- Chaquopy fetches a prebuilt Python runtime from Maven Central, and prebuilt wheels for
-  `pycryptodomex` and `Brotli`. F-Droid may require these to be built from source.
-- The build server needs a Python 3.11 interpreter.
-- The recipe has not been run with `fdroidserver`.
+1. Set `unchain.versionName` and `unchain.versionCode` in `gradle.properties` and update
+   `CHANGELOG.md`.
+2. Provide a GitHub release with the signed APKs. Zapstore reads them from there. Either:
+   - **From a tag:** add the repository secrets listed at the top of
+     `.github/workflows/release.yml`, then push the tag `v<versionName>`. The workflow creates a
+     **draft** release with the APKs, checksums, the SBOM and the source archives of the native
+     components. Review it, then publish.
+   - **By hand:** build with
+     `./gradlew assembleUniversalRelease assembleArm64Release assembleArmv7Release assembleX64Release`,
+     name the files `unchain-<version>-<abi>.apk` (`universal`, `arm64-v8a`, `armeabi-v7a`,
+     `x86_64`), and create the release with them **and** the archives in `native/work/downloads/`,
+     which the LGPL requires you to offer.
+3. Run [`zsp`](https://github.com/zapstore/zsp) in the repository with your own Nostr signer. The
+   listing is in [`zapstore.yaml`](../zapstore.yaml).
 
 ## Renaming
 

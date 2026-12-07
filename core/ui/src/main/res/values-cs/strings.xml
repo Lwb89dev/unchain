@@ -107,7 +107,6 @@
     <string name="engine_check">Zkontrolovat aktualizace</string>
     <string name="engine_install">Nainstalovat %1$s</string>
     <string name="engine_rollback">Vrátit předchozí verzi</string>
-    <string name="engine_updates_disabled">Toto sestavení nestahuje kód. Jádro se aktualizuje spolu s aplikací.</string>
     <string name="engine_up_to_date">Jádro je aktuální</string>
     <string name="engine_verification">Aktualizace pocházejí jen z oficiálních vydání yt-dlp na GitHubu a nainstalují se jen při shodě podpisu a kontrolního součtu.</string>
     <string name="error_busy">Počkejte na dokončení probíhajících přenosů.</string>

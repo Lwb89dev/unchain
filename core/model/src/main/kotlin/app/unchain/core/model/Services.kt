@@ -68,7 +68,7 @@ interface LoginService {
     suspend fun publishRelayList(pubkey: String): PublicationResult
 }
 
-data class EngineVersion(val ytDlp: String, val bundled: String, val canRollback: Boolean, val updatesSupported: Boolean)
+data class EngineVersion(val ytDlp: String, val bundled: String, val canRollback: Boolean)
 
 data class EngineDiagnostics(val python: String, val ytDlp: String, val javaScript: String, val ffmpeg: String)
 

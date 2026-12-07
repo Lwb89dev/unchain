@@ -99,7 +99,6 @@
     <string name="engine_check">Otsi uuendusi</string>
     <string name="engine_install">Paigalda %1$s</string>
     <string name="engine_rollback">Naase eelmise versiooni juurde</string>
-    <string name="engine_updates_disabled">See versioon ei laadi koodi alla. Mootor uueneb koos rakendusega.</string>
     <string name="engine_up_to_date">Mootor on ajakohane</string>
     <string name="engine_verification">Uuendused tulevad ainult yt-dlp ametlikest GitHubi väljalasetest ja paigaldatakse vaid siis, kui allkiri ja kontrollsumma klapivad.</string>
     <string name="error_busy">Oota, kuni pooleliolevad edastused lõpevad.</string>

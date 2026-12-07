@@ -191,53 +191,49 @@ fun EnginePage(onBack: () -> Unit) {
             version?.let { current ->
                 LabeledValue("yt-dlp", current.ytDlp)
                 LabeledValue(stringResource(R.string.engine_bundled), current.bundled)
-                if (current.updatesSupported) {
-                    Picker(
-                        stringResource(R.string.engine_channel), settings.engineChannel, EngineChannel.entries,
-                        { it.name.lowercase().replaceFirstChar(Char::uppercase) },
-                        { value -> update { it.copy(engineChannel = value) } }, Modifier.fillMaxWidth(),
-                    )
-                    FilledTonalButton(
-                        enabled = !updating && !checking,
+                Picker(
+                    stringResource(R.string.engine_channel), settings.engineChannel, EngineChannel.entries,
+                    { it.name.lowercase().replaceFirstChar(Char::uppercase) },
+                    { value -> update { it.copy(engineChannel = value) } }, Modifier.fillMaxWidth(),
+                )
+                FilledTonalButton(
+                    enabled = !updating && !checking,
+                    onClick = {
+                        actions.run {
+                            checking = true
+                            try {
+                                available = services.engine.checkForUpdate()
+                                if (available == null) actions.message(upToDate)
+                            } finally {
+                                checking = false
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.engine_check)) }
+                available?.let { next ->
+                    Button(
+                        enabled = !updating,
                         onClick = {
                             actions.run {
-                                checking = true
-                                try {
-                                    available = services.engine.checkForUpdate()
-                                    if (available == null) actions.message(upToDate)
-                                } finally {
-                                    checking = false
-                                }
+                                services.engine.installUpdate()
+                                available = null
+                                revision++
                             }
                         },
-                    ) { Text(stringResource(R.string.engine_check)) }
-                    available?.let { next ->
-                        Button(
-                            enabled = !updating,
-                            onClick = {
-                                actions.run {
-                                    services.engine.installUpdate()
-                                    available = null
-                                    revision++
-                                }
-                            },
-                        ) { Text(stringResource(R.string.engine_install, next)) }
-                    }
-                    if (current.canRollback) {
-                        OutlinedButton(
-                            enabled = !updating,
-                            onClick = {
-                                actions.run {
-                                    services.engine.rollback()
-                                    revision++
-                                }
-                            },
-                        ) { Text(stringResource(R.string.engine_rollback)) }
-                    }
-                    Hint(stringResource(R.string.engine_verification))
-                } else {
-                    Notice(stringResource(R.string.engine_updates_disabled))
+                    ) { Text(stringResource(R.string.engine_install, next)) }
                 }
+                if (current.canRollback) {
+                    OutlinedButton(
+                        enabled = !updating,
+                        onClick = {
+                            actions.run {
+                                services.engine.rollback()
+                                revision++
+                            }
+                        },
+                    ) { Text(stringResource(R.string.engine_rollback)) }
+                }
+                Hint(stringResource(R.string.engine_verification))
             }
             SectionHeader(stringResource(R.string.diagnostics))
             OutlinedButton(onClick = { actions.run { diagnostics = services.engine.diagnostics() } }) {

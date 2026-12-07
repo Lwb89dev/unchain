@@ -103,7 +103,6 @@
     <string name="engine_check">Meklēt atjauninājumus</string>
     <string name="engine_install">Instalēt %1$s</string>
     <string name="engine_rollback">Atgriezt iepriekšējo versiju</string>
-    <string name="engine_updates_disabled">Šis būvējums nelejupielādē kodu. Dzinējs atjaunojas kopā ar lietotni.</string>
     <string name="engine_up_to_date">Dzinējs ir atjaunināts</string>
     <string name="engine_verification">Atjauninājumi nāk tikai no oficiālajiem yt-dlp laidieniem vietnē GitHub un tiek instalēti tikai tad, ja paraksts un kontrolsumma sakrīt.</string>
     <string name="error_busy">Uzgaidiet, līdz beidzas notiekošie pārsūtījumi.</string>

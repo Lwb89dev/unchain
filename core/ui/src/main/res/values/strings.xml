@@ -100,7 +100,6 @@
     <string name="engine_check">Check for updates</string>
     <string name="engine_install">Install %1$s</string>
     <string name="engine_rollback">Go back to the previous version</string>
-    <string name="engine_updates_disabled">This build does not download code. The engine is updated together with the app.</string>
     <string name="engine_up_to_date">The engine is up to date</string>
     <string name="engine_verification">Updates come only from the official yt-dlp releases on GitHub and are installed only if their signature and checksum match.</string>
     <string name="error_busy">Wait for the running transfers to finish.</string>

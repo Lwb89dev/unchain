@@ -99,7 +99,6 @@
     <string name="engine_check">Controleren op updates</string>
     <string name="engine_install">%1$s installeren</string>
     <string name="engine_rollback">Terug naar vorige versie</string>
-    <string name="engine_updates_disabled">Deze versie downloadt geen code. De engine wordt met de app bijgewerkt.</string>
     <string name="engine_up_to_date">De engine is actueel</string>
     <string name="engine_verification">Updates komen alleen uit de officiële yt-dlp-releases op GitHub en worden alleen geïnstalleerd als handtekening en controlesom kloppen.</string>
     <string name="error_busy">Wacht tot de lopende overdrachten klaar zijn.</string>

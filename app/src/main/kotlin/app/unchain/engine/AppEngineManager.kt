@@ -25,7 +25,6 @@ class AppEngineManager(
     private val tools: NativeTools,
     private val jsRuntime: File,
     private val bundled: String,
-    private val updatesSupported: Boolean,
     /** Transfers using the engine right now. */
     private val busy: () -> Boolean,
 ) : EngineManager {
@@ -35,7 +34,7 @@ class AppEngineManager(
     private val lock = Mutex()
 
     override suspend fun version(): EngineVersion = withContext(Dispatchers.IO) {
-        EngineVersion(bridge.version(), bundled, updatesSupported && updater.canRollback(), updatesSupported)
+        EngineVersion(bridge.version(), bundled, updater.canRollback())
     }
 
     override suspend fun diagnostics(): EngineDiagnostics = withContext(Dispatchers.IO) {
@@ -53,7 +52,6 @@ class AppEngineManager(
     }
 
     private suspend fun <T> change(block: suspend () -> T): T {
-        if (!updatesSupported) throw UnchainException(ErrorCode.SERVER_INCOMPATIBLE, "updates are disabled in this build")
         // Swapping modules under a running download would mix two versions.
         if (busy()) throw UnchainException(ErrorCode.BUSY)
         return lock.withLock {
@@ -66,10 +64,8 @@ class AppEngineManager(
         }
     }
 
-    override suspend fun checkForUpdate(): String? {
-        if (!updatesSupported) return null
-        return updater.available(settings.settings.value.engineChannel)?.version
-    }
+    override suspend fun checkForUpdate(): String? =
+        updater.available(settings.settings.value.engineChannel)?.version
 
     override suspend fun installUpdate(): String = change {
         val release = updater.available(settings.settings.value.engineChannel)

@@ -19,5 +19,5 @@ First version.
 - Blossom upload, mirroring, listing, verification and deletion across several servers.
 - Nostr sign in with signer apps (NIP-55), remote signers (NIP-46) or an imported key; multiple
   accounts; publication composer with source attribution.
-- HTTP and SOCKS5 proxy support, themes, 29 languages.
-- Verified updates of the download engine (not in the `fdroid` distribution).
+- HTTP and SOCKS5 proxy support, themes, 27 languages.
+- Verified updates of the download engine.

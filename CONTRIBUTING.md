@@ -19,7 +19,7 @@ incompatible licenses (many Android downloaders are GPL). When adding a dependen
 ## Before opening a pull request
 
 ```sh
-./gradlew unitTests :app:lintStandardX64Debug
+./gradlew unitTests :app:lintX64Debug
 ```
 
 Changes to engines, background work or anything that touches the network should also be run on an

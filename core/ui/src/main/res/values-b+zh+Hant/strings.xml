@@ -95,7 +95,6 @@
     <string name="engine_check">檢查更新</string>
     <string name="engine_install">安裝 %1$s</string>
     <string name="engine_rollback">回復到上一版本</string>
-    <string name="engine_updates_disabled">此版本不會下載程式碼。引擎隨應用程式一起更新。</string>
     <string name="engine_up_to_date">引擎已是最新</string>
     <string name="engine_verification">更新僅來自 GitHub 上 yt-dlp 的官方發行版，且只有簽章與校驗碼相符時才安裝。</string>
     <string name="error_busy">請等待進行中的傳輸完成。</string>

@@ -99,7 +99,6 @@
     <string name="engine_check">Проверка за актуализации</string>
     <string name="engine_install">Инсталиране на %1$s</string>
     <string name="engine_rollback">Връщане към предишната версия</string>
-    <string name="engine_updates_disabled">Тази версия не изтегля код. Двигателят се обновява заедно с приложението.</string>
     <string name="engine_up_to_date">Двигателят е актуален</string>
     <string name="engine_verification">Актуализациите идват само от официалните издания на yt-dlp в GitHub и се инсталират само при съвпадение на подписа и контролната сума.</string>
     <string name="error_busy">Изчакайте текущите прехвърляния да приключат.</string>

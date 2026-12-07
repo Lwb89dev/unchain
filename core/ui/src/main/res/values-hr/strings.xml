@@ -103,7 +103,6 @@
     <string name="engine_check">Provjeri ažuriranja</string>
     <string name="engine_install">Instaliraj %1$s</string>
     <string name="engine_rollback">Vrati prethodnu verziju</string>
-    <string name="engine_updates_disabled">Ova inačica ne preuzima kod. Pogon se ažurira zajedno s aplikacijom.</string>
     <string name="engine_up_to_date">Pogon je ažuran</string>
     <string name="engine_verification">Ažuriranja dolaze samo iz službenih izdanja yt-dlp na GitHubu i instaliraju se samo ako potpis i kontrolni zbroj odgovaraju.</string>
     <string name="error_busy">Pričekajte da završe prijenosi u tijeku.</string>

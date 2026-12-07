@@ -99,7 +99,6 @@
     <string name="engine_check">Tarkista päivitykset</string>
     <string name="engine_install">Asenna %1$s</string>
     <string name="engine_rollback">Palaa edelliseen versioon</string>
-    <string name="engine_updates_disabled">Tämä versio ei lataa koodia. Moottori päivittyy sovelluksen mukana.</string>
     <string name="engine_up_to_date">Moottori on ajan tasalla</string>
     <string name="engine_verification">Päivitykset tulevat vain yt-dlp:n virallisista GitHub-julkaisuista ja asennetaan vain, jos allekirjoitus ja tarkistussumma täsmäävät.</string>
     <string name="error_busy">Odota, että käynnissä olevat siirrot valmistuvat.</string>

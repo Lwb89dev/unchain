@@ -99,7 +99,6 @@
     <string name="engine_check">Frissítések keresése</string>
     <string name="engine_install">%1$s telepítése</string>
     <string name="engine_rollback">Vissza az előző verzióra</string>
-    <string name="engine_updates_disabled">Ez a változat nem tölt le kódot. A motor az alkalmazással együtt frissül.</string>
     <string name="engine_up_to_date">A motor naprakész</string>
     <string name="engine_verification">A frissítések csak a yt-dlp hivatalos GitHub-kiadásaiból származnak, és csak egyező aláírás és ellenőrzőösszeg esetén települnek.</string>
     <string name="error_busy">Várja meg a folyamatban lévő átvitelek végét.</string>

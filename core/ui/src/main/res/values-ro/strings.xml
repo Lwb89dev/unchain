@@ -103,7 +103,6 @@
     <string name="engine_check">Caută actualizări</string>
     <string name="engine_install">Instalează %1$s</string>
     <string name="engine_rollback">Revino la versiunea anterioară</string>
-    <string name="engine_updates_disabled">Această versiune nu descarcă cod. Motorul se actualizează odată cu aplicația.</string>
     <string name="engine_up_to_date">Motorul este actualizat</string>
     <string name="engine_verification">Actualizările vin doar din versiunile oficiale yt-dlp de pe GitHub și se instalează numai dacă semnătura și suma de control corespund.</string>
     <string name="error_busy">Așteaptă să se termine transferurile în curs.</string>

@@ -47,7 +47,7 @@ jobs:
         run: native/build.sh
 
       - name: Test, lint and build
-        run: ./gradlew unitTests :app:lintStandardX64Debug :app:assembleStandardArm64Debug :app:assembleStandardX64DebugAndroidTest
+        run: ./gradlew unitTests :app:lintX64Debug :app:assembleArm64Debug :app:assembleX64DebugAndroidTest
 
       - name: Check the software bill of materials
         run: scripts/sbom.py --check
@@ -55,5 +55,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unchain-arm64-debug
-          path: app/build/outputs/apk/standardArm64/debug/*.apk
+          path: app/build/outputs/apk/arm64/debug/*.apk
           retention-days: 14

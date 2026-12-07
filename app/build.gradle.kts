@@ -46,17 +46,8 @@ android {
     }
 
     // Chaquopy needs one flavor per ABI set (APK splits would keep every Python runtime).
-    flavorDimensions += listOf("distribution", "abi")
+    flavorDimensions += "abi"
     productFlavors {
-        create("standard") {
-            dimension = "distribution"
-            buildConfigField("boolean", "ENGINE_UPDATES_ENABLED", "true")
-        }
-        // F-Droid does not allow downloading code at run time.
-        create("fdroid") {
-            dimension = "distribution"
-            buildConfigField("boolean", "ENGINE_UPDATES_ENABLED", "false")
-        }
         create("universal") {
             dimension = "abi"
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }

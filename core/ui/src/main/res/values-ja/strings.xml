@@ -95,7 +95,6 @@
     <string name="engine_check">更新を確認</string>
     <string name="engine_install">%1$s をインストール</string>
     <string name="engine_rollback">前のバージョンに戻す</string>
-    <string name="engine_updates_disabled">このビルドはコードをダウンロードしません。エンジンはアプリと一緒に更新されます。</string>
     <string name="engine_up_to_date">エンジンは最新です</string>
     <string name="engine_verification">更新は GitHub の yt-dlp 公式リリースのみから取得し、署名とチェックサムが一致する場合にだけ適用します。</string>
     <string name="error_busy">実行中の転送が終わるまでお待ちください。</string>

@@ -103,7 +103,6 @@
     <string name="engine_check">Procurar atualizações</string>
     <string name="engine_install">Instalar %1$s</string>
     <string name="engine_rollback">Voltar à versão anterior</string>
-    <string name="engine_updates_disabled">Esta versão não baixa código. O motor é atualizado junto com o app.</string>
     <string name="engine_up_to_date">O motor está atualizado</string>
     <string name="engine_verification">As atualizações vêm apenas das versões oficiais do yt-dlp no GitHub e só são instaladas se a assinatura e a soma conferirem.</string>
     <string name="error_busy">Aguarde o fim das transferências em andamento.</string>

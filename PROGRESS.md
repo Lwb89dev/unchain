@@ -9,10 +9,10 @@ the code exists.
 
 - 116 unit and integration tests, none failing or skipped, with the network and large-file tests
   enabled. Blossom and relay behaviour is tested against fake servers written for this repository.
-- Android lint (`standardX64Debug`): no errors.
+- Android lint (`x64Debug`): no errors.
 - Engine update from the real yt-dlp GitHub releases (stable and nightly), signature check included.
-- Release builds for the universal, arm64-v8a, armeabi-v7a and x86_64 variants, plus
-  `fdroidUniversal`, each containing the native libraries for its ABIs.
+- Release builds for the universal, arm64-v8a, armeabi-v7a and x86_64 variants, each containing the
+  native libraries for its ABIs.
 - No path of the build machine is embedded in the native binaries.
 
 ### On emulators (x86_64, without Google services)
@@ -30,7 +30,7 @@ By hand, on Android 17:
   signatures with its own BIP-340 implementation;
 - a download killed with `kill -9` halfway: the process came back and resumed with an HTTP range
   request; the audio and video streams were identical to the original;
-- Italian, English, German and Arabic (right-to-left) screens.
+- Italian, English and German screens.
 
 The emulator's own H.264 decoder fails; the player's fallback to the software decoder was observed
 working there.
@@ -44,12 +44,11 @@ working there.
 - Proxy and Tor behaviour with a traffic capture.
 - Recovery after a device reboot; long transfers with the screen off.
 - Notifications actions, picture-in-picture, background audio, SAF folder export.
-- The `fdroid` variant at run time.
-- The GitHub Actions workflows, the F-Droid recipe and the Zapstore listing.
+- The GitHub Actions workflows and the Zapstore listing.
 - Accessibility with TalkBack.
 - The translations, by native speakers.
 
 ## Not done
 
-- No signed release; no store listing is published.
+- No release published, on GitHub or on Zapstore.
 - TLS fingerprint impersonation (needed by Vimeo and probably Rumble).

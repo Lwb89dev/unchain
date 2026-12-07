@@ -107,7 +107,6 @@
     <string name="engine_check">Проверить обновления</string>
     <string name="engine_install">Установить %1$s</string>
     <string name="engine_rollback">Вернуться к предыдущей версии</string>
-    <string name="engine_updates_disabled">Эта сборка не загружает код. Движок обновляется вместе с приложением.</string>
     <string name="engine_up_to_date">Движок актуален</string>
     <string name="engine_verification">Обновления берутся только из официальных релизов yt-dlp на GitHub и ставятся только при совпадении подписи и контрольной суммы.</string>
     <string name="error_busy">Дождитесь окончания текущих передач.</string>

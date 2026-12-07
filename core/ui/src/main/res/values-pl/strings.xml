@@ -107,7 +107,6 @@
     <string name="engine_check">Sprawdź aktualizacje</string>
     <string name="engine_install">Zainstaluj %1$s</string>
     <string name="engine_rollback">Wróć do poprzedniej wersji</string>
-    <string name="engine_updates_disabled">Ta wersja nie pobiera kodu. Silnik aktualizuje się razem z aplikacją.</string>
     <string name="engine_up_to_date">Silnik jest aktualny</string>
     <string name="engine_verification">Aktualizacje pochodzą tylko z oficjalnych wydań yt-dlp na GitHubie i są instalowane tylko przy zgodnym podpisie i sumie.</string>
     <string name="error_busy">Poczekaj na zakończenie trwających transferów.</string>

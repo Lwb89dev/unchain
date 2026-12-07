@@ -69,10 +69,9 @@ Publishing is a separate, manual step (`PublicationManager`). Nothing in the pip
 
 ## Engine updates
 
-The `standard` distribution can replace the bundled yt-dlp with a newer release. The updater verifies
+The app can replace the bundled yt-dlp with a newer release, when the user asks. The updater verifies
 the OpenPGP signature of the release's checksum file with the yt-dlp key compiled into the app, then
-the archive's SHA-256, never goes below the bundled version, and can roll back. The `fdroid`
-distribution has the updater disabled.
+the archive's SHA-256, never goes below the bundled version, and can roll back.
 
 ## Identities
 

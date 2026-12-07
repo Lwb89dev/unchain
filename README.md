@@ -12,10 +12,10 @@ Google services. Downloading works without any login.
 > [PROGRESS.md](PROGRESS.md) says exactly what has and has not been verified.
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Preview of a link">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="Library">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="A library item">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="Settings">
+  <img src="docs/images/screenshot-1.png" width="24%" alt="Preview of a link">
+  <img src="docs/images/screenshot-2.png" width="24%" alt="Library">
+  <img src="docs/images/screenshot-3.png" width="24%" alt="A library item">
+  <img src="docs/images/screenshot-4.png" width="24%" alt="Settings">
 </p>
 
 <sub>The video in the screenshots is “What is PeerTube?” by Framasoft, CC BY-SA 4.0.</sub>
@@ -44,8 +44,7 @@ Google services. Downloading works without any login.
 - **Nothing is ever published without you pressing Publish and confirming**
 
 **Also:** library with search and filters, built-in player with background audio and
-picture-in-picture, HTTP and SOCKS5 proxy (works with Orbot), 13 themes, 29 languages including
-right-to-left.
+picture-in-picture, HTTP and SOCKS5 proxy (works with Orbot), 13 themes, 27 languages.
 
 ## What Unchain does not do
 
@@ -68,7 +67,8 @@ a snapshot (December 2026, yt-dlp 2026.12.06, tested from one residential connec
 
 ## Install
 
-No signed release has been published yet. For now, build from source.
+Unchain is meant to be published on [Zapstore](https://zapstore.dev). No release has been published
+yet: for now, build from source.
 
 ## Build
 
@@ -89,7 +89,7 @@ export ANDROID_HOME=$HOME/Android/Sdk
 native/build.sh
 
 # 2. The app
-./gradlew :app:assembleStandardArm64Debug
+./gradlew :app:assembleArm64Debug
 ```
 
 If `python3.11` is not on your `PATH`, set `UNCHAIN_BUILD_PYTHON=/path/to/python3.11`, or add
@@ -97,12 +97,7 @@ If `python3.11` is not on your `PATH`, set `UNCHAIN_BUILD_PYTHON=/path/to/python
 
 ### Variants
 
-A variant is *distribution* × *ABI*, for example `standardArm64Release`.
-
-| Distribution | Difference |
-|---|---|
-| `standard` | Can update the yt-dlp engine from its signed releases |
-| `fdroid` | Never downloads code |
+There is one variant per ABI set, for example `arm64Release`.
 
 | ABI | Contents | Version code |
 |---|---|---|
@@ -131,8 +126,8 @@ Name, application ID and version live in [`gradle.properties`](gradle.properties
 
 ```sh
 ./gradlew unitTests                              # unit and integration tests, no device needed
-./gradlew :app:lintStandardX64Debug
-./gradlew :app:connectedStandardX64DebugAndroidTest   # on an emulator or a phone you can use for tests
+./gradlew :app:lintX64Debug
+./gradlew :app:connectedX64DebugAndroidTest   # on an emulator or a phone you can use for tests
 ```
 
 `UNCHAIN_NETWORK_TESTS=1` and `UNCHAIN_LARGE_TESTS=1` enable the tests that need the internet or

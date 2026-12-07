@@ -89,8 +89,7 @@ class AppContainer(private val application: Application) : AppServices {
     private val updater = EngineUpdater(clients, File(application.noBackupFilesDir, "engine"), { BuildConfig.YTDLP_VERSION })
     private val bridge = PythonYtDlpBridge(
         application,
-        // The F-Droid build never loads anything but what it shipped with.
-        activeArchive = { updater.activeArchive().takeIf { BuildConfig.ENGINE_UPDATES_ENABLED } },
+        activeArchive = { updater.activeArchive() },
         discardBrokenUpdate = { updater.rollback() },
     )
     private val environment = prepareEnvironment(application)
@@ -139,7 +138,6 @@ class AppContainer(private val application: Application) : AppServices {
     override val engine = AppEngineManager(
         updater, bridge, settings, tools, environment.jsRuntime,
         bundled = BuildConfig.YTDLP_VERSION,
-        updatesSupported = BuildConfig.ENGINE_UPDATES_ENABLED,
         busy = { transfers.active.value > 0 },
     )
 

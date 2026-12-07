@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "sbom.cdx.json"
-CONFIGURATION = "standardUniversalReleaseRuntimeClasspath"
+CONFIGURATION = "universalReleaseRuntimeClasspath"
 CACHE = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
 
 # License names found in POMs, as SPDX identifiers.

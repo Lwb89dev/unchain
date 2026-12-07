@@ -99,7 +99,6 @@
     <string name="engine_check">Έλεγχος για ενημερώσεις</string>
     <string name="engine_install">Εγκατάσταση %1$s</string>
     <string name="engine_rollback">Επιστροφή στην προηγούμενη έκδοση</string>
-    <string name="engine_updates_disabled">Αυτή η έκδοση δεν κατεβάζει κώδικα. Η μηχανή ενημερώνεται μαζί με την εφαρμογή.</string>
     <string name="engine_up_to_date">Η μηχανή είναι ενημερωμένη</string>
     <string name="engine_verification">Οι ενημερώσεις προέρχονται μόνο από τις επίσημες εκδόσεις του yt-dlp στο GitHub και εγκαθίστανται μόνο αν ταιριάζουν υπογραφή και άθροισμα ελέγχου.</string>
     <string name="error_busy">Περιμένετε να ολοκληρωθούν οι τρέχουσες μεταφορές.</string>

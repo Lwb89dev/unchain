@@ -13,10 +13,10 @@ license: MIT
 website: https://github.com/Lwb89dev/unchain
 tags: [video, downloader, blossom, nostr]
 
-icon: ./fastlane/metadata/android/en-US/images/icon.png
+icon: ./docs/images/icon.png
 images:
-  - ./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png
-  - ./fastlane/metadata/android/en-US/images/phoneScreenshots/2.png
-  - ./fastlane/metadata/android/en-US/images/phoneScreenshots/3.png
+  - ./docs/images/screenshot-1.png
+  - ./docs/images/screenshot-2.png
+  - ./docs/images/screenshot-3.png
 
 supported_nips: ["01", "05", "19", "42", "44", "46", "55", "65", "71", "92", "94"]

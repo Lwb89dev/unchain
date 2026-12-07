@@ -107,7 +107,6 @@
     <string name="engine_check">Preveri posodobitve</string>
     <string name="engine_install">Namesti %1$s</string>
     <string name="engine_rollback">Vrni prejšnjo različico</string>
-    <string name="engine_updates_disabled">Ta gradnja ne prenaša kode. Pogon se posodablja skupaj z aplikacijo.</string>
     <string name="engine_up_to_date">Pogon je posodobljen</string>
     <string name="engine_verification">Posodobitve prihajajo le iz uradnih izdaj yt-dlp na GitHubu in se namestijo samo, če se podpis in kontrolna vsota ujemata.</string>
     <string name="error_busy">Počakajte, da se tekoči prenosi končajo.</string>

@@ -107,7 +107,6 @@
     <string name="engine_check">Tikrinti naujinius</string>
     <string name="engine_install">Įdiegti %1$s</string>
     <string name="engine_rollback">Grįžti prie ankstesnės versijos</string>
-    <string name="engine_updates_disabled">Ši versija nesiunčia kodo. Variklis atnaujinamas kartu su programa.</string>
     <string name="engine_up_to_date">Variklis naujausias</string>
     <string name="engine_verification">Naujiniai gaunami tik iš oficialių „yt-dlp“ leidimų „GitHub“ ir diegiami tik sutapus parašui ir kontrolinei sumai.</string>
     <string name="error_busy">Palaukite, kol baigsis vykstantys perdavimai.</string>

@@ -99,7 +99,6 @@
     <string name="engine_check">Søg efter opdateringer</string>
     <string name="engine_install">Installér %1$s</string>
     <string name="engine_rollback">Gå tilbage til forrige version</string>
-    <string name="engine_updates_disabled">Denne udgave henter ikke kode. Motoren opdateres sammen med appen.</string>
     <string name="engine_up_to_date">Motoren er opdateret</string>
     <string name="engine_verification">Opdateringer kommer kun fra yt-dlps officielle udgivelser på GitHub og installeres kun, hvis signatur og kontrolsum stemmer.</string>
     <string name="error_busy">Vent, til de igangværende overførsler er færdige.</string>

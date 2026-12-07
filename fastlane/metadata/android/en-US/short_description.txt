@@ -1,1 +1,0 @@
-Download videos, keep them on your Blossom servers, share them on Nostr
