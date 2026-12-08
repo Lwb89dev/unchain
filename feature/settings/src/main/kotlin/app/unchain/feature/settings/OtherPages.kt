@@ -589,7 +589,7 @@ fun AboutPage(versionName: String, sourceUrl: String, onBack: () -> Unit) {
     var licenses by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         licenses = withContext(Dispatchers.IO) {
-            listOf("LICENSE", "THIRD_PARTY_LICENSES.md").mapNotNull { name ->
+            listOf("LICENSE", "THIRD_PARTY_LICENSES.md", "ARTI_LICENSES.txt").mapNotNull { name ->
                 runCatching { context.assets.open("licenses/$name").bufferedReader().use { it.readText() } }.getOrNull()
             }.joinToString("\n\n")
         }

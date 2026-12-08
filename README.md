@@ -7,7 +7,7 @@
 Everything runs on the phone. There is no backend, no account to create, no telemetry, no ads, no
 Google services. Downloading works without any login.
 
-> **Status: early (0.2.0).** The main paths work on an Android emulator.
+> **Status: early (0.2.2).** The main paths work on an Android emulator.
 > [PROGRESS.md](PROGRESS.md) says exactly what has and has not been verified.
 
 <p>
@@ -42,11 +42,11 @@ Google services. Downloading works without any login.
   credits the original source
 - **Nothing is ever published without you pressing Publish and confirming**
 
-**Web search:** tap the search icon on Home, then type a query for Brave Search or enter a web
+**Web search:** type in the search bar at the top of Home, either words for Brave Search or a web
 address, including `.onion` sites. The built-in Tor client runs during the browsing session. The
 reader displays page text and links without JavaScript or remote media.
 
-**Also:** library with search and filters, built-in player with background audio and
+**Also:** library with search, filters and multiple selection, built-in player with background audio and
 picture-in-picture, HTTP and SOCKS5 proxy (works with Orbot), 21 themes with a visual theme
 gallery, 27 languages.
 

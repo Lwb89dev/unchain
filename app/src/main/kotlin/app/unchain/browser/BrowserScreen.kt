@@ -7,25 +7,34 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.HistoryToggleOff
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.VpnLock
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -33,178 +42,212 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import app.unchain.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.unchain.core.designsystem.extras
+import app.unchain.core.ui.EmptyState
+import app.unchain.core.ui.HeroCard
 import app.unchain.core.ui.Hint
-import app.unchain.core.ui.R as Strings
+import app.unchain.core.ui.IconBadge
+import app.unchain.core.ui.InfoRow
+import app.unchain.core.ui.R
 import app.unchain.core.ui.Screen
-import app.unchain.core.ui.SectionHeader
+import app.unchain.core.ui.ScrollColumn
+import app.unchain.core.ui.SearchField
 import app.unchain.core.ui.SurfaceCard
-import java.io.IOException
-import kotlinx.coroutines.CancellationException
+import app.unchain.core.ui.TorPill
+import app.unchain.core.ui.copyToClipboard
+import app.unchain.core.ui.rememberActions
 
+/** [query] is what was typed in the search bar on Home; it is run once. */
 @Composable
-fun BrowserScreen(onBack: () -> Unit) {
+fun BrowserScreen(query: String?, onQueryTaken: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
-    var attempt by remember { mutableIntStateOf(0) }
-    var port by remember { mutableStateOf<Int?>(null) }
-    var message by remember { mutableIntStateOf(R.string.browser_connecting) }
-    LaunchedEffect(context, attempt) {
-        if (WebView.getCurrentWebViewPackage() == null) {
-            message = R.string.browser_unavailable
-            return@LaunchedEffect
-        }
-        message = R.string.browser_connecting
-        try {
-            torPorts(context).collect { port = it }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: LinkageError) {
-            message = R.string.browser_unavailable
-        } catch (_: Exception) {
-            message = R.string.browser_connection_error
-        } finally {
-            port = null
+    val model: BrowserViewModel = viewModel(
+        factory = viewModelFactory { initializer { BrowserViewModel(tor = { torSession(context) }) } },
+    )
+    val state by model.state.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    val hasRenderer = remember { WebView.getCurrentWebViewPackage() != null }
+    val problem = if (hasRenderer) state.problem else TorProblem.UNAVAILABLE
+
+    LaunchedEffect(query) {
+        if (query != null) {
+            model.setAddress(query)
+            model.submit()
+            onQueryTaken()
         }
     }
 
-    Screen(title = stringResource(R.string.browser_title), onBack = onBack) { modifier ->
-        val connectedPort = port
-        if (connectedPort != null) {
-            BrowserSession(connectedPort, modifier)
-        } else {
-            Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(message))
-                if (message == R.string.browser_connecting) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (message == R.string.browser_connection_error) RetryButton { attempt++ }
+    BackHandler(enabled = problem == null && state.canGoBack, onBack = model::back)
+
+    Screen(
+        title = stringResource(R.string.browser_title),
+        onBack = onBack,
+        actions = {
+            val status = stringResource(if (state.port != null) R.string.browser_connected else R.string.browser_connecting)
+            TorPill(
+                Modifier.padding(end = 12.dp).semantics { contentDescription = status },
+                connected = state.port != null,
+            )
+        },
+        bottomBar = { if (problem == null && state.canGoBack) BrowserBar(state, model) },
+    ) { modifier ->
+        Column(modifier) {
+            if (problem != null) {
+                TorFailed(problem, model::connect)
+                return@Column
+            }
+            SearchField(
+                value = state.address,
+                onValueChange = model::setAddress,
+                placeholder = stringResource(R.string.browser_input),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                onSearch = {
+                    focusManager.clearFocus()
+                    model.submit()
+                },
+                isError = state.invalidAddress,
+            )
+            if (state.invalidAddress) {
+                Text(
+                    stringResource(R.string.browser_invalid_address),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                )
+            }
+            if (state.port == null) Connecting(state)
+            if (state.port != null && state.loading) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
+            val page = state.page
+            when {
+                state.failed -> EmptyState(Icons.Outlined.ErrorOutline, stringResource(R.string.browser_page_error)) {
+                    RetryButton(model::reload)
+                }
+                page != null -> key(page) { OfflineReader(page, model::open) }
+                state.target == null -> Introduction()
             }
         }
     }
 }
 
 @Composable
-private fun BrowserSession(port: Int, modifier: Modifier) {
-    val focusManager = LocalFocusManager.current
-    val client = remember(port) { browserClient(port) }
-    DisposableEffect(client) {
-        onDispose {
-            client.dispatcher.cancelAll()
-            client.connectionPool.evictAll()
-        }
-    }
-
-    // Keep the address, query and history out of saved instance state.
-    var address by remember { mutableStateOf("") }
-    var request by remember { mutableStateOf<PageRequest?>(null) }
-    var history by remember { mutableStateOf<List<ReaderPage>>(emptyList()) }
-    var loading by remember { mutableStateOf(false) }
-    var loadError by remember { mutableStateOf(false) }
-    var invalidAddress by remember { mutableStateOf(false) }
-    val page = history.lastOrNull()
-
-    fun open(url: String) {
-        focusManager.clearFocus()
-        address = url
-        request = PageRequest(url)
-        invalidAddress = false
-        loadError = false
-        loading = true
-    }
-
-    fun submit() {
-        val target = browserAddress(address)
-        if (target == null) invalidAddress = true else open(target)
-    }
-
-    LaunchedEffect(request) {
-        val target = request ?: return@LaunchedEffect
-        try {
-            val loaded = client.readPage(target.url)
-            if (request === target) {
-                history = (history + loaded).takeLast(10)
-                if (address == target.url) address = loaded.url
+private fun Connecting(state: BrowserState) {
+    SurfaceCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(Icons.Outlined.VpnLock)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.browser_connecting), style = MaterialTheme.typography.titleSmall)
+                if (state.target != null) Hint(stringResource(R.string.browser_queued))
             }
-        } catch (_: IOException) {
-            if (request === target) loadError = true
-        } catch (_: IllegalArgumentException) {
-            if (request === target) loadError = true
-        } finally {
-            if (request === target) loading = false
+            Text("${state.percent}%", style = MaterialTheme.typography.labelLarge)
         }
+        LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth().height(6.dp))
     }
+}
 
-    BackHandler(enabled = history.isNotEmpty()) {
-        if (loading || loadError) {
-            request = null
-            loading = false
-            loadError = false
-        } else {
-            history = history.dropLast(1)
-        }
-        address = history.lastOrNull()?.url.orEmpty()
-        invalidAddress = false
+@Composable
+private fun TorFailed(problem: TorProblem, onRetry: () -> Unit) {
+    if (problem == TorProblem.UNAVAILABLE) {
+        EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.browser_unavailable))
+    } else {
+        EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.browser_connection_error)) { RetryButton(onRetry) }
     }
+}
 
-    Column(modifier.imePadding()) {
-        OutlinedTextField(
-            value = address,
-            onValueChange = {
-                address = it
-                invalidAddress = false
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            label = { Text(stringResource(R.string.browser_input)) },
-            singleLine = true,
-            isError = invalidAddress,
-            supportingText = if (invalidAddress) {
-                { Text(stringResource(R.string.browser_invalid_address)) }
-            } else null,
-            trailingIcon = {
-                IconButton(onClick = ::submit, enabled = address.isNotBlank()) {
-                    Icon(Icons.Outlined.Search, contentDescription = stringResource(Strings.string.search))
-                }
-            },
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { if (address.isNotBlank()) submit() }),
-        )
-        Hint(stringResource(R.string.browser_connected), Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (loadError) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.browser_page_error))
-                RetryButton { request?.url?.let(::open) }
-            }
+/** What this screen does and does not do, before the first search. */
+@Composable
+private fun Introduction() {
+    ScrollColumn {
+        HeroCard {
+            InfoRow(
+                Icons.Outlined.TravelExplore,
+                "Brave Search",
+                stringResource(R.string.browser_entry_hint),
+            )
         }
-        if (page == null) {
-            SurfaceCard(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                SectionHeader("Brave Search", icon = Icons.Outlined.Search)
-                Hint(stringResource(R.string.browser_privacy))
-            }
-        } else if (!loading && !loadError) {
-            key(page) { OfflineReader(page, ::open) }
+        SurfaceCard {
+            InfoRow(
+                Icons.Outlined.VpnLock,
+                stringResource(R.string.browser_private_title),
+                stringResource(R.string.browser_private_text),
+            )
+            HorizontalDivider(color = MaterialTheme.extras.cardBorder)
+            InfoRow(
+                Icons.Outlined.HistoryToggleOff,
+                stringResource(R.string.browser_history_title),
+                stringResource(R.string.browser_history_text),
+            )
+            HorizontalDivider(color = MaterialTheme.extras.cardBorder)
+            InfoRow(
+                Icons.AutoMirrored.Outlined.MenuBook,
+                stringResource(R.string.browser_reader_title),
+                stringResource(R.string.browser_reader_text),
+            )
         }
     }
 }
 
-private class PageRequest(val url: String)
+@Composable
+private fun BrowserBar(state: BrowserState, model: BrowserViewModel) {
+    val context = LocalContext.current
+    val actions = rememberActions()
+    val copied = stringResource(R.string.copied)
+    val link = state.target ?: state.page?.url
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.extras.cardBorder),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            IconButton(onClick = model::back) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
+            }
+            IconButton(onClick = model::reload) {
+                Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.browser_reload))
+            }
+            IconButton(
+                onClick = {
+                    link?.let(context::copyToClipboard)
+                    actions.message(copied)
+                },
+                enabled = link != null,
+            ) {
+                Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.copy))
+            }
+            IconButton(onClick = model::newSearch) {
+                Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.browser_new_search))
+            }
+        }
+    }
+}
 
 @Composable
 private fun OfflineReader(page: ReaderPage, onOpen: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val textColor = cssColor(colors.onBackground.toArgb())
+    val mutedColor = cssColor(colors.onSurfaceVariant.toArgb())
     val linkColor = cssColor(colors.primary.toArgb())
+    val cardColor = cssColor(colors.surfaceContainerLow.toArgb())
+    val borderColor = cssColor(colors.outlineVariant.toArgb())
     var rendererFailed by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     if (rendererFailed) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.browser_page_error))
+        EmptyState(Icons.Outlined.ErrorOutline, stringResource(R.string.browser_page_error)) {
             RetryButton {
                 retry++
                 rendererFailed = false
@@ -214,7 +257,7 @@ private fun OfflineReader(page: ReaderPage, onOpen: (String) -> Unit) {
     }
     key(retry) {
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().clipToBounds(),
             factory = { context ->
                 WebView(context).apply {
                     settings.blockNetworkLoads = true
@@ -227,9 +270,17 @@ private fun OfflineReader(page: ReaderPage, onOpen: (String) -> Unit) {
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                             if (request.isForMainFrame && request.hasGesture()) {
-                                page.destination(request.url.toString())?.let(onOpen)
+                                page.destination(request.url.toString())?.let {
+                                    page.scrollY = view.scrollY
+                                    onOpen(it)
+                                }
                             }
                             return true
+                        }
+
+                        override fun onPageFinished(view: WebView, url: String?) {
+                            // The height is known only once the content has been laid out.
+                            if (page.scrollY > 0) view.postDelayed({ view.scrollTo(0, page.scrollY) }, 100)
                         }
 
                         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -247,10 +298,14 @@ private fun OfflineReader(page: ReaderPage, onOpen: (String) -> Unit) {
                         <!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
                         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
                         <style>
-                        body { color: $textColor; padding: 8px; font: 16px/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
-                        a { color: $linkColor; }
-                        article { margin: 0 0 1.25em; }
+                        body { color: $textColor; margin: 0; padding: 8px 16px 24px; font: 16px/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+                        a { color: $linkColor; text-decoration: none; }
+                        a + a { margin-inline-start: 12px; }
+                        h1 { font-size: 1.2em; } h2 { font-size: 1.1em; } h3 { font-size: 1.05em; margin: 0 0 2px; }
+                        article { margin: 0 0 12px; padding: 12px 14px; border: 1px solid $borderColor; border-radius: 16px; background: $cardColor; }
+                        cite { display: block; margin-bottom: 6px; font-size: .8em; font-style: normal; color: $mutedColor; }
                         pre { white-space: pre-wrap; }
+                        table { display: block; overflow-x: auto; }
                         </style>
                         ${page.body}
                         """.trimIndent(),
@@ -267,5 +322,5 @@ private fun cssColor(argb: Int): String = "#${(argb and 0xffffff).toString(16).p
 
 @Composable
 private fun RetryButton(onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick) { Text(stringResource(Strings.string.retry)) }
+    FilledTonalButton(onClick = onClick) { Text(stringResource(R.string.retry)) }
 }

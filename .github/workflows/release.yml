@@ -69,6 +69,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37.1" >/dev/null
+          # The runner presets ANDROID_NDK_HOME to another version, which the native builds reject.
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       # Always from source: a release never reuses cached binaries.
       - name: Build native libraries from source

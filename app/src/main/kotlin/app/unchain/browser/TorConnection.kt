@@ -12,12 +12,17 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 private val sessionLock = Mutex()
+private val BOOTSTRAP_TIMEOUT = 2.minutes
+
+/** Where the session stands: [port] is set once Tor can carry traffic. */
+internal data class TorStatus(val percent: Int, val port: Int? = null)
 
 /** Keeps the Outkast-derived client and its loopback SOCKS port alive for the browsing session. */
-internal fun torPorts(context: Context): Flow<Int> = flow {
+internal fun torSession(context: Context): Flow<TorStatus> = flow {
     sessionLock.withLock {
         val stateDir = context.noBackupFilesDir.resolve("arti")
         if (ArtiNative.nativeInitialize(stateDir.absolutePath) != 0) {
@@ -26,16 +31,15 @@ internal fun torPorts(context: Context): Flow<Int> = flow {
         try {
             val port = ArtiNative.nativeStartSocks(0)
             if (port !in 1..65535) throw IOException("Could not start embedded Tor's SOCKS listener")
-            val ready = withTimeoutOrNull(120_000L) {
-                var status = ArtiNative.nativeIsBootstrapped()
-                while (status == 0) {
-                    delay(400)
-                    status = ArtiNative.nativeIsBootstrapped()
-                }
-                status == 1
+            val deadline = TimeSource.Monotonic.markNow() + BOOTSTRAP_TIMEOUT
+            var status = ArtiNative.nativeIsBootstrapped()
+            while (status == 0 && deadline.hasNotPassedNow()) {
+                emit(TorStatus(ArtiNative.nativeBootstrapProgress().coerceIn(0, 1000) / 10))
+                delay(400)
+                status = ArtiNative.nativeIsBootstrapped()
             }
-            if (ready != true) throw IOException("Embedded Tor did not bootstrap")
-            emit(port)
+            if (status != 1) throw IOException("Embedded Tor did not bootstrap")
+            emit(TorStatus(100, port))
             awaitCancellation()
         } finally {
             withContext(NonCancellable) { ArtiNative.nativeDestroy() }
@@ -51,5 +55,6 @@ internal object ArtiNative {
     @JvmStatic external fun nativeInitialize(dataDir: String): Int
     @JvmStatic external fun nativeStartSocks(port: Int): Int
     @JvmStatic external fun nativeIsBootstrapped(): Int
+    @JvmStatic external fun nativeBootstrapProgress(): Int
     @JvmStatic external fun nativeDestroy(): Int
 }

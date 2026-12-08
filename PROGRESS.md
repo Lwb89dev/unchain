@@ -3,7 +3,16 @@
 Real status of version 0.1.0 as of **2026-12-07**. “Verified” means it was run and observed, not that
 the code exists.
 
+## Web search and multiple selection (0.2.2, 2026-12-08)
+
+Verified on an Android 14 x86_64 emulator with the minified release build: Tor starting, a Brave
+search from the Home bar, opening a result, going back to the same place, selecting and deleting
+library files (gone from storage too), and the Italian screens. Not verified: the web search on a
+physical phone, on `armeabi-v7a`, and with TalkBack.
+
 ## Verified
+
+The sections below describe version 0.1.0.
 
 ### On the computer
 

@@ -24,6 +24,9 @@ private const val READER_LINK = "${READER_ORIGIN}link/"
 private const val MAX_PAGE_BYTES = 4L * 1024 * 1024
 
 internal class ReaderPage(val url: String, val body: String, private val links: List<String>) {
+    /** Where the reader was left, to return there after following a link. */
+    var scrollY = 0
+
     fun destination(url: String): String? {
         if (!url.startsWith(READER_LINK)) return null
         val index = url.removePrefix(READER_LINK).toIntOrNull() ?: return null
@@ -35,13 +38,22 @@ internal fun browserClient(port: Int): OkHttpClient = OkHttpClient.Builder()
     .proxy(Proxy(Proxy.Type.SOCKS, InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port)))
     // SOCKS receives unresolved destination hostnames. A direct DNS lookup must fail.
     .dns { throw UnknownHostException("Web destinations must resolve through Tor") }
+    // Runs on every redirect hop: no other site may learn what was searched.
+    .addNetworkInterceptor { chain ->
+        val request = chain.request()
+        chain.proceed(
+            if (isBraveSearch(request.url.toString())) request else request.newBuilder().removeHeader("Referer").build(),
+        )
+    }
     .callTimeout(50, TimeUnit.SECONDS)
     .connectTimeout(30, TimeUnit.SECONDS)
     .readTimeout(40, TimeUnit.SECONDS)
     .build()
 
-internal suspend fun OkHttpClient.readPage(url: String): ReaderPage = suspendCancellableCoroutine { continuation ->
-    val call = newCall(Request.Builder().url(url).header("Accept", "text/html, text/plain;q=0.9").build())
+internal suspend fun OkHttpClient.readPage(url: String, referer: String? = null): ReaderPage = suspendCancellableCoroutine { continuation ->
+    val request = Request.Builder().url(url).header("Accept", "text/html, text/plain;q=0.9")
+    referer?.let { request.header("Referer", it) }
+    val call = newCall(request.build())
     continuation.invokeOnCancellation { call.cancel() }
     call.enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
@@ -82,16 +94,38 @@ private val readerMarkup = Safelist.basic().addTags(
     "main", "section", "summary", "table", "caption", "tbody", "td", "th", "thead", "tr",
 )
 
+// Brave puts the site, address and title in one link, laid out by CSS the reader does not have.
+// If its markup changes, the result stays readable as it arrives.
+private fun tidyResult(result: Element) {
+    result.tagName("article")
+    val link = result.selectFirst("a[href]:has(.title)") ?: return
+    val title = link.selectFirst(".title")?.text().orEmpty()
+    if (title.isBlank()) return
+    val address = link.selectFirst("cite")?.text().orEmpty()
+    // Shortcuts into the same site would run together as one long line.
+    result.select(".deep-links, .result-cluster").remove()
+    link.text(title)
+    link.wrap("<h3></h3>")
+    if (address.isNotBlank()) link.parent()?.after(Element("cite").text(address))
+}
+
 internal fun renderPage(html: String, url: String): ReaderPage = renderPage(Jsoup.parse(html, url), url)
 
 private fun renderPage(document: org.jsoup.nodes.Document, url: String): ReaderPage {
-    val title = document.title()
-    if (isBraveSearch(url)) {
-        document.selectFirst("main#search-page")?.let { results ->
-            results.remove()
-            document.body().empty().appendChild(results)
-            results.select("div[data-type=web]").forEach { it.tagName("article") }
-        }
+    val results = if (isBraveSearch(url)) document.selectFirst("main#search-page") else null
+    // The address field already says what a search page is about.
+    val title = if (results == null) document.title() else ""
+    if (results != null) {
+        results.remove()
+        document.body().empty().appendChild(results)
+        // Without their layout the side panel and the other search engines are a pile of loose text.
+        results.select("#infobox-snippet, #search-elsewhere").remove()
+        results.select("div[data-type=web]").forEach(::tidyResult)
+    }
+    // Site menus would fill the first screens: fold them away, still one tap from view.
+    document.select("nav").forEach { menu ->
+        menu.tagName("details")
+        menu.prependElement("summary").text("≡")
     }
     val body = Cleaner(readerMarkup).clean(document).body()
     val links = mutableListOf<String>()

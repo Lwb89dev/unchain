@@ -234,6 +234,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation)
     implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.work)
     implementation(libs.androidx.core)
@@ -245,6 +246,7 @@ dependencies {
     implementation(libs.secp256k1.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(testFixtures(project(":protocol:blossom")))

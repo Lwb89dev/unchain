@@ -43,7 +43,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Publish
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -73,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -95,15 +96,18 @@ import app.unchain.core.ui.ConfirmDialog
 import app.unchain.core.ui.HeroCard
 import app.unchain.core.ui.Hint
 import app.unchain.core.ui.IconBadge
+import app.unchain.core.ui.InfoRow
 import app.unchain.core.ui.LocalServices
 import app.unchain.core.ui.PillBadge
 import app.unchain.core.ui.R
 import app.unchain.core.ui.Screen
 import app.unchain.core.ui.ScrollColumn
+import app.unchain.core.ui.SearchField
 import app.unchain.core.ui.SectionHeader
 import app.unchain.core.ui.ServerPickerDialog
 import app.unchain.core.ui.SurfaceCard
 import app.unchain.core.ui.Thumbnail
+import app.unchain.core.ui.TorPill
 import app.unchain.core.ui.UnchainMark
 import app.unchain.core.ui.clipboardText
 import app.unchain.core.ui.errorLabel
@@ -139,7 +143,7 @@ fun HomeScreen(
     onOpenTransfers: () -> Unit,
     onOpenItem: (Long) -> Unit,
     onOpenAppearance: () -> Unit = {},
-    onBrowse: () -> Unit,
+    onSearchWeb: (String) -> Unit,
 ) {
     val services = LocalServices.current
     val context = LocalContext.current
@@ -215,9 +219,6 @@ fun HomeScreen(
             }
         },
         actions = {
-            IconButton(onClick = onBrowse) {
-                Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search))
-            }
             IconButton(onClick = onOpenAppearance) {
                 Icon(
                     Icons.Outlined.Palette,
@@ -248,6 +249,7 @@ fun HomeScreen(
         bottomBar = { if (somethingToSave) PipelineBar(settings.defaultMode, ::request, canSave) },
     ) { modifier ->
         ScrollColumn(modifier) {
+            WebSearchBar(onSearchWeb)
             HeroCard {
                 OutlinedTextField(
                     value = state.input,
@@ -500,22 +502,22 @@ fun HomeScreen(
                     }
                 } else {
                     SurfaceCard {
-                        QuickInfoRow(
+                        InfoRow(
                             icon = Icons.Outlined.Download,
                             title = stringResource(R.string.mode_download),
-                            subtitle = stringResource(R.string.guest_explanation),
+                            text = stringResource(R.string.guest_explanation),
                         )
                         HorizontalDivider(color = MaterialTheme.extras.cardBorder)
-                        QuickInfoRow(
+                        InfoRow(
                             icon = Icons.Outlined.CloudUpload,
                             title = stringResource(R.string.nav_blossom),
-                            subtitle = stringResource(R.string.servers_explanation),
+                            text = stringResource(R.string.servers_explanation),
                         )
                         HorizontalDivider(color = MaterialTheme.extras.cardBorder)
-                        QuickInfoRow(
+                        InfoRow(
                             icon = Icons.Outlined.Publish,
                             title = stringResource(R.string.publication),
-                            subtitle = stringResource(R.string.privacy_statement),
+                            text = stringResource(R.string.privacy_statement),
                         )
                     }
                 }
@@ -540,18 +542,26 @@ fun HomeScreen(
     }
 }
 
+/** Web search through Tor, where a browser has it: at the top. */
 @Composable
-private fun QuickInfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconBadge(icon)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Hint(subtitle)
-        }
-    }
+private fun WebSearchBar(onSearch: (String) -> Unit) {
+    // Not saveable: what is searched for is not written anywhere.
+    var query by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    SearchField(
+        value = query,
+        onValueChange = { query = it },
+        placeholder = stringResource(R.string.browser_input),
+        icon = Icons.Outlined.TravelExplore,
+        badge = { TorPill(Modifier.padding(end = 12.dp)) },
+        onSearch = {
+            if (query.isNotBlank()) {
+                focusManager.clearFocus()
+                onSearch(query)
+                query = ""
+            }
+        },
+    )
 }
 
 /** Download & Blossom is the main action unless the user made another one their default. */

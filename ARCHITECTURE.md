@@ -37,10 +37,14 @@ screens as `AppServices`.
 
 ## Web search and browsing
 
-The Home search action opens the reader in `app.unchain.browser`. Search queries go to Brave's
+The search bar on Home opens the reader in `app.unchain.browser`. The query is handed over in
+memory, never as a navigation argument, which would be written to the saved instance state.
+`BrowserViewModel` holds the session, so it survives rotation and tab switches and ends, with Tor,
+when the screen is closed. Search queries go to Brave's
 onion service. A bound loopback SOCKS port from Arti carries the reader's OkHttp requests, and
 the client rejects local DNS. After sanitization, only text, basic HTML and generated local links
-reach a network-disabled WebView. Tapping a link makes a new OkHttp request. The address and page
+reach a network-disabled WebView. Tapping a link makes a new OkHttp request. Brave's own result links get the results page as
+`Referer`; an interceptor removes it from every request to any other host. The address and page
 history live in memory for the session, while Arti keeps its relay directory and guard state in the
 app's private data directory.
 
@@ -93,5 +97,4 @@ Guest mode has no key and can only download.
 ## Strings and languages
 
 Shared UI text lives in `core:ui`. `TranslationsTest` checks missing strings, placeholders and the
-list of languages offered in the app. The web reader adds English and Italian messages in `app`,
-with English as the fallback.
+list of languages offered in the app.

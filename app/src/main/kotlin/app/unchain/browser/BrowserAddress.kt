@@ -8,6 +8,20 @@ private val schemePrefix = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
 
 internal fun isBraveSearch(url: String): Boolean = url.toHttpUrlOrNull()?.host == braveSearch.host
 
+/**
+ * Brave forwards a result link only when it is followed from the results, as a browser would say with
+ * a Referer; otherwise it shows a warning page first. Nothing but Brave ever receives it.
+ */
+internal fun refererFor(target: String, from: String?): String? =
+    from?.takeIf { isBraveSearch(it) && isBraveSearch(target) && "/go/" in target }
+
+/** What the address field shows: the words searched for rather than the long search URL. */
+internal fun displayAddress(url: String): String {
+    val parsed = url.toHttpUrlOrNull()
+    if (parsed?.host != braveSearch.host) return url
+    return parsed.queryParameter("q") ?: url
+}
+
 internal fun browserAddress(input: String): String? {
     val text = input.trim()
     if (text.isEmpty()) return null

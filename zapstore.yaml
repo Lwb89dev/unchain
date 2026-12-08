@@ -1,22 +1,42 @@
-# Zapstore listing, for the `zsp` publisher: https://github.com/zapstore/zsp
-# Publishing needs a published (not draft) GitHub release and the developer's own Nostr signer.
+# Zapstore listing for `zsp`: https://github.com/zapstore/zsp
 repository: https://github.com/Lwb89dev/unchain
 release_source: https://github.com/Lwb89dev/unchain
+release_filter: '^v[0-9]+\.[0-9]+\.[0-9]+$'
 match: 'arm64-v8a\.apk$'
 
 name: Unchain
-summary: Download videos, keep them on your Blossom servers, share them on Nostr
+summary: Download videos on-device, host on Blossom, and share on Nostr
 description: |
-  Download videos on your phone and keep them where you decide: on the device, on your own Blossom
-  servers and, only if you ask, on Nostr. No backend, no account required, no telemetry, no ads.
+  **Unchain** downloads videos directly on your Android phone and lets you keep them where you
+  decide: locally on your device, on your own **Blossom** servers, and — only when you explicitly
+  confirm — published on **Nostr**.
+
+  ### Highlights
+  - **On-device downloads**: Embedded `yt-dlp`, FFmpeg, QuickJS, direct files, HLS, DASH, playlists,
+    batches, track/subtitle selection, presets, and trimming.
+  - **Resilient queue**: Pause, resume, retry, priorities, speed limits, Wi-Fi/charging rules, and
+    automatic crash recovery.
+  - **Web search over Tor**: A search bar on Home for Brave Search and web addresses, including
+    `.onion`, through a built-in Tor client, in a text-only reader.
+  - **Library & player**: Search, filters, collections, multiple selection, and a built-in player
+    with background audio and Picture-in-Picture.
+  - **Blossom ready**: 4 free public servers pre-configured with automatic failover, mirroring,
+    verification, and multi-server management.
+  - **Nostr & Amber login**: Sign in with **Amber** (NIP-55), remote signers (NIP-46), or a local
+    Keystore key. Nothing is ever uploaded or published without your confirmation.
+  - **Customizable & private**: 21 animated themes with a visual gallery, 27 languages, HTTP/SOCKS5
+    proxy (Orbot/Tor), no backend, no ads, and no telemetry. Downloading works without any account.
 license: MIT
 website: https://github.com/Lwb89dev/unchain
-tags: [video, downloader, blossom, nostr]
+tags: [video, downloader, yt-dlp, media, blossom, nostr, privacy, open-source]
 
 icon: ./docs/images/icon.png
 images:
   - ./docs/images/screenshot-1.png
   - ./docs/images/screenshot-2.png
   - ./docs/images/screenshot-3.png
+  - ./docs/images/screenshot-4.png
+release_notes: ./CHANGELOG.md
 
 supported_nips: ["01", "05", "19", "42", "44", "46", "55", "65", "71", "92", "94"]
+metadata_sources: [github]

@@ -9,7 +9,9 @@ captures/
 # Built from source by native/build.sh
 native/work/
 native/out/
-# Never commit signing material
+# Never commit secrets or signing material
+.env
+.env.*
 *.jks
 *.keystore
 keystore.properties

@@ -121,6 +121,9 @@ fun AppNavigation(
         }
     }
 
+    // Held in memory only: a navigation argument would be written to the saved instance state.
+    var webSearch by remember { mutableStateOf<String?>(null) }
+
     fun item(id: Long) = navigation.navigate("item/$id")
     fun compose(sha256: String) = navigation.navigate("compose/$sha256") { launchSingleTop = true }
     fun page(page: SettingsPage) = navigation.navigate("settings/${page.name}")
@@ -201,10 +204,15 @@ fun AppNavigation(
                     onOpenTransfers = { open(Tab.TRANSFERS) },
                     onOpenItem = ::item,
                     onOpenAppearance = { page(SettingsPage.APPEARANCE) },
-                    onBrowse = { navigation.navigate("browser") { launchSingleTop = true } },
+                    onSearchWeb = {
+                        webSearch = it
+                        navigation.navigate("browser") { launchSingleTop = true }
+                    },
                 )
             }
-            composable("browser") { BrowserScreen(onBack = back) }
+            composable("browser") {
+                BrowserScreen(query = webSearch, onQueryTaken = { webSearch = null }, onBack = back)
+            }
             composable(Tab.TRANSFERS.route) { TransfersScreen(onOpenItem = ::item, onCompose = ::compose) }
             composable(Tab.LIBRARY.route) { LibraryScreen(onOpenItem = ::item) }
             composable(Tab.BLOSSOM.route) {

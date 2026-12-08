@@ -6,6 +6,32 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
+### Added
+
+- Web search bar at the top of Home: type a search or an address and press search. What you type
+  while Tor is still connecting opens as soon as it is ready.
+- Select several files in the Library (long press, or **Select** in the menu), select all, and delete
+  them in one go.
+- Web search screen: Tor connection progress, a toolbar with back, reload, copy link and new search,
+  and search results laid out as title, address and snippet.
+- The web search is translated into all 27 languages of the app.
+
+### Changed
+
+- Search results open directly, without Brave's "check this link" page. The search is never sent on
+  to the site you open.
+- Site menus are folded away in reader mode, and going back returns to where you were reading.
+- The browsing session survives rotation and switching tabs.
+- The privacy and proxy notes now say that the web search uses Brave and its own Tor connection.
+
+### Fixed
+
+- The web search was hard to find: its only entry was a small magnifier icon on Home.
+- The Tor library no longer embeds directory paths of the machine that built it.
+- The licenses of the embedded Tor client are now shown in **About and licenses**.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

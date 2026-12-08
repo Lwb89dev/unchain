@@ -372,12 +372,7 @@ fun ItemScreen(
                 confirm = stringResource(R.string.delete),
                 onConfirm = {
                     actions.run {
-                        services.storage.delete(current.location)
-                        services.library.remove(current.id)
-                        withContext(Dispatchers.IO) {
-                            services.storage.thumbnailFile(current.sha256).delete()
-                            services.storage.subtitleDir(current.sha256).deleteRecursively()
-                        }
+                        services.deleteFromDevice(current)
                         onBack()
                     }
                 },

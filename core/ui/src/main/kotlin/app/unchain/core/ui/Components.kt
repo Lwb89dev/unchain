@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,9 +24,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -34,6 +38,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.VpnLock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -83,6 +88,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -230,10 +236,11 @@ fun SurfaceCard(
     borderColor: Color = MaterialTheme.extras.cardBorder,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val border = BorderStroke(1.dp, borderColor)
-    if (onClick != null) {
+    if (onClick != null && onLongClick == null) {
         Surface(
             onClick = onClick,
             modifier = modifier.fillMaxWidth(),
@@ -250,7 +257,13 @@ fun SurfaceCard(
             color = containerColor,
             border = border,
         ) {
-            Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+            // A clickable Surface has no long press, so the content takes both gestures.
+            val gestures = if (onClick != null) {
+                Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            } else {
+                Modifier
+            }
+            Column(gestures.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
         }
     }
 }
@@ -439,6 +452,34 @@ fun EmptyState(
     }
 }
 
+/** Marks what goes through the built-in Tor client. */
+@Composable
+fun TorPill(modifier: Modifier = Modifier, connected: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    PillBadge(
+        text = "Tor",
+        icon = Icons.Outlined.VpnLock,
+        modifier = modifier,
+        containerColor = if (connected) colors.primaryContainer else colors.surfaceContainerHighest,
+        contentColor = if (connected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+    )
+}
+
+/** An icon with a short title and its explanation. */
+@Composable
+fun InfoRow(icon: ImageVector, title: String, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconBadge(icon)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Hint(text)
+        }
+    }
+}
+
 /** Pill-shaped search input familiar from modern media apps. */
 @Composable
 fun SearchField(
@@ -446,22 +487,50 @@ fun SearchField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    /** Set when the search runs on request instead of while typing. */
+    onSearch: (() -> Unit)? = null,
+    isError: Boolean = false,
+    icon: ImageVector = Icons.Outlined.Search,
+    /** Shown at the end while the field is empty. */
+    badge: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        placeholder = {
+            Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         leadingIcon = {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         },
         trailingIcon = {
-            if (value.isNotEmpty()) {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear))
+            if (value.isEmpty()) {
+                badge?.invoke()
+            } else {
+                Row {
+                    IconButton(onClick = { onValueChange("") }) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear))
+                    }
+                    if (onSearch != null) {
+                        IconButton(onClick = onSearch) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = stringResource(R.string.search),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
             }
         },
         singleLine = true,
+        isError = isError,
+        keyboardOptions = if (onSearch == null) {
+            KeyboardOptions.Default
+        } else {
+            KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search)
+        },
+        keyboardActions = if (onSearch == null) KeyboardActions.Default else KeyboardActions(onSearch = { onSearch() }),
         shape = RoundedCornerShape(28.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
