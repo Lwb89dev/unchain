@@ -6,7 +6,7 @@
 * Native components: the pins in native/build.sh and the libraries Chaquopy bundles.
 * Arti: Cargo's locked target dependencies. Their notices are bundled in the Android app.
 
-Run it after a build, so that Gradle's cache holds every POM. It fails when a component has no
+POMs missing from Gradle's cache are downloaded. It fails when a component has no
 license or one that is not in ALLOWED, so that a new dependency is looked at by a person.
 
 Usage: scripts/sbom.py [--check]   (--check compares with the committed file, writing nothing)
@@ -17,6 +17,8 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -26,6 +28,9 @@ ARTI = ROOT / "native/arti"
 RUST_NOTICES = ARTI / "THIRD_PARTY_LICENSES.txt"
 CONFIGURATION = "universalReleaseRuntimeClasspath"
 CACHE = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
+
+# The repositories of settings.gradle.kts, for POMs the cache does not hold.
+REPOSITORIES = ("https://dl.google.com/dl/android/maven2", "https://repo.maven.apache.org/maven2")
 
 # License names found in POMs, as SPDX identifiers.
 SPDX = {
@@ -108,6 +113,15 @@ def maven_dependencies():
 def pom(group, name, version):
     for path in (CACHE / group / name / version).glob("*/*.pom"):
         return ET.parse(path).getroot()
+    # A restored Gradle cache resolves from its own metadata and may no longer hold the POM.
+    relative = f"{group.replace('.', '/')}/{name}/{version}/{name}-{version}.pom"
+    for repository in REPOSITORIES:
+        try:
+            with urllib.request.urlopen(f"{repository}/{relative}", timeout=30) as response:
+                return ET.fromstring(response.read())
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
     return None
 
 
