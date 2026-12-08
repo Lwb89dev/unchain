@@ -103,7 +103,7 @@ android {
     }
 
     sourceSets {
-        // FFmpeg, FFprobe and QuickJS built from source by native/build.sh.
+        // FFmpeg, FFprobe, QuickJS and Arti built from source in native/.
         getByName("main").jniLibs.directories.add(nativeLibraries.absolutePath)
     }
 
@@ -145,6 +145,7 @@ androidComponents {
         variant.outputs.forEach { it.versionCode.set(baseVersionCode * 10 + offset) }
         val licenses = tasks.register<LicenseAssets>("${variant.name}LicenseAssets") {
             sources.from(rootProject.file("LICENSE"), rootProject.file("THIRD_PARTY_LICENSES.md"))
+            artiNotices.set(rootProject.file("native/arti/THIRD_PARTY_LICENSES.txt"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(licenses, LicenseAssets::output)
     }
@@ -154,6 +155,8 @@ androidComponents {
 abstract class LicenseAssets : DefaultTask() {
     @get:InputFiles
     abstract val sources: ConfigurableFileCollection
+    @get:InputFile
+    abstract val artiNotices: RegularFileProperty
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty
@@ -162,6 +165,7 @@ abstract class LicenseAssets : DefaultTask() {
     fun copy() {
         val target = output.get().asFile.resolve("licenses").apply { mkdirs() }
         sources.files.forEach { it.copyTo(target.resolve(it.name), overwrite = true) }
+        artiNotices.get().asFile.copyTo(target.resolve("ARTI_LICENSES.txt"), overwrite = true)
     }
 }
 
@@ -170,6 +174,9 @@ val checkNativeLibraries by tasks.registering {
     doLast {
         check(directory.resolve("arm64-v8a/libffmpeg.so").isFile) {
             "FFmpeg and QuickJS are missing: run native/build.sh first (see README)."
+        }
+        check(listOf("arm64-v8a", "armeabi-v7a", "x86_64").all { directory.resolve("$it/libnostr_arti.so").isFile }) {
+            "Arti is missing: run native/arti/build.sh first (see README)."
         }
     }
 }
@@ -230,6 +237,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.work)
     implementation(libs.androidx.core)
+    implementation(libs.jsoup)
+    implementation(libs.okhttp)
     implementation(libs.coroutines.android)
     implementation(libs.serialization.json)
     implementation(libs.coil.okhttp)

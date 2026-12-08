@@ -4,6 +4,7 @@
 * JVM and Android libraries: Gradle's resolved runtime classpath, licenses read from their POMs.
 * Python packages: the pins in app/build.gradle.kts.
 * Native components: the pins in native/build.sh and the libraries Chaquopy bundles.
+* Arti: Cargo's locked target dependencies. Their notices are bundled in the Android app.
 
 Run it after a build, so that Gradle's cache holds every POM. It fails when a component has no
 license or one that is not in ALLOWED, so that a new dependency is looked at by a person.
@@ -21,6 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "sbom.cdx.json"
+ARTI = ROOT / "native/arti"
+RUST_NOTICES = ARTI / "THIRD_PARTY_LICENSES.txt"
 CONFIGURATION = "universalReleaseRuntimeClasspath"
 CACHE = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
 
@@ -36,6 +39,7 @@ SPDX = {
     "apache-2.0": "Apache-2.0",
     "mit license": "MIT",
     "the mit license": "MIT",
+    "the mit license": "MIT",
     "mit": "MIT",
 }
 
@@ -43,6 +47,7 @@ SPDX = {
 ALLOWED = {
     "Apache-2.0", "MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "MPL-2.0", "Unlicense", "PSF-2.0",
     "LGPL-2.0-or-later", "LGPL-2.1-or-later", "bzip2-1.0.6", "blessing", "0BSD",
+    "CC0-1.0", "Unicode-3.0", "Zlib",
 }
 
 # Declared by each wheel's own metadata.
@@ -162,7 +167,66 @@ def component(name, version, licenses, purl, group=None, digest=None):
     return entry
 
 
-def build():
+def rust_packages():
+    packages = {}
+    for target in ("aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"):
+        output = subprocess.run(
+            ["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", target],
+            cwd=ARTI, check=True, capture_output=True, text=True,
+        ).stdout
+        data = json.loads(output)
+        nodes = {node["id"]: node for node in data["resolve"]["nodes"]}
+        by_id = {pkg["id"]: pkg for pkg in data["packages"]}
+        pending = [data["resolve"]["root"]]
+        seen = set()
+        while pending:
+            key = pending.pop()
+            if key in seen:
+                continue
+            seen.add(key)
+            package = by_id[key]
+            packages[package["name"], package["version"]] = package
+            pending.extend(dep["pkg"] for dep in nodes[key]["deps"]
+                           if any(kind["kind"] is None for kind in dep["dep_kinds"]))
+    return [packages[key] for key in sorted(packages)]
+
+
+def rust_license(pkg):
+    expression = re.sub(r"\s*/\s*", " OR ", pkg["license"] or "")
+    ids = set(re.findall(r"[A-Za-z0-9][A-Za-z0-9.+-]*", expression)) - {"AND", "OR"}
+    if not ids or not ids <= ALLOWED:
+        fail(f"{pkg['name']}:{pkg['version']} has an unreviewed license: {expression or 'none declared'}")
+    return expression
+
+
+def rust_notices(packages):
+    texts = {}
+    summary = []
+    for pkg in packages:
+        name, version = pkg["name"], pkg["version"]
+        label = f"{name} {version}"
+        expression = rust_license(pkg)
+        homepage = pkg["repository"] or f"https://crates.io/crates/{name}/{version}"
+        summary.append(f"{label} — {expression}\n{homepage}")
+        path = Path(pkg["manifest_path"]).parent
+        prefixes = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT", "UNLICENSE")
+        files = {f for f in path.iterdir() if f.is_file() and f.name.upper().startswith(prefixes)}
+        if pkg["license_file"]:
+            files.add(path / pkg["license_file"])
+        if name == "zstd-sys":
+            files.add(path / "zstd/LICENSE")
+        if not files and "gitlab.torproject.org/tpo/core/arti" in homepage:
+            files.update([ARTI / "ARTI-LICENSE-MIT", ARTI / "ARTI-LICENSE-APACHE"])
+        for file in sorted(files):
+            lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+            content = "\n".join(line.rstrip() for line in lines).strip()
+            if content and label not in texts.setdefault(content, []):
+                texts[content].append(label)
+    notices = ["\n".join(labels) + "\n\n" + license for license, labels in texts.items()]
+    return "# Arti and its dependencies\n\n" + "\n\n".join(summary + notices) + "\n"
+
+
+def build(packages):
     components = [
         component(name, version, licenses_of(group, name, version), f"pkg:maven/{group}/{name}@{version}", group)
         for group, name, version in maven_dependencies()
@@ -173,6 +237,10 @@ def build():
         components.append(component(name, version, licenses, f"pkg:generic/{name}@{version}", digest=digest))
     for name, version, licenses in RUNTIME:
         components.append(component(name, version, licenses, f"pkg:generic/{name}@{version}"))
+    for pkg in packages:
+        name, version = pkg["name"], pkg["version"]
+        components.append({"type": "library", "name": name, "version": version,
+                           "purl": f"pkg:cargo/{name}@{version}", "licenses": [{"expression": rust_license(pkg)}]})
     properties = (ROOT / "gradle.properties").read_text(encoding="utf-8")
     version = re.search(r"^unchain\.versionName=(\S+)$", properties, re.MULTILINE).group(1)
     return {
@@ -186,16 +254,22 @@ def build():
 
 
 def main():
-    document = json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
+    packages = rust_packages()
+    document = json.dumps(build(packages), indent=1, ensure_ascii=False) + "\n"
+    notices = rust_notices(packages)
     if "--check" in sys.argv[1:]:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != document:
             fail(f"{OUTPUT.name} is out of date: run scripts/sbom.py")
-        print(f"{OUTPUT.name} is up to date")
+        if not RUST_NOTICES.exists() or RUST_NOTICES.read_text(encoding="utf-8") != notices:
+            fail(f"{RUST_NOTICES.name} is out of date: run scripts/sbom.py")
+        print(f"{OUTPUT.name} and the Arti license notices are up to date")
         return
     OUTPUT.write_text(document, encoding="utf-8")
+    RUST_NOTICES.write_text(notices, encoding="utf-8")
     counts = {}
     for entry in json.loads(document)["components"]:
-        key = " AND ".join(item["license"]["id"] for item in entry["licenses"])
+        key = " AND ".join(item["expression"] if "expression" in item else item["license"]["id"]
+                           for item in entry["licenses"])
         counts[key] = counts.get(key, 0) + 1
     print(f"{OUTPUT.name}: {sum(counts.values())} components")
     for key, total in sorted(counts.items(), key=lambda item: -item[1]):

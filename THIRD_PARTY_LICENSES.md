@@ -13,6 +13,7 @@ versions is [`sbom.cdx.json`](sbom.cdx.json), produced by `scripts/sbom.py`.
 | FFmpeg, FFprobe | 9.1 | LGPL-2.1-or-later | Merge, convert, trim, inspect |
 | LAME | 3.100 | LGPL-2.0-or-later | MP3 encoder, linked into libavcodec |
 | Opus | 1.6.1 | BSD-3-Clause | Opus encoder, linked into libavcodec |
+| Arti | 2.9.0 | MIT OR Apache-2.0 | Embedded Tor client |
 | QuickJS | 2026-06-04 | MIT | JavaScript runtime used by yt-dlp-ejs |
 | libsecp256k1 (inside secp256k1-kmp) | bundled | MIT | Nostr signatures |
 | Chaquopy | 17.2.0 | MIT | Runs Python inside the app |
@@ -50,7 +51,7 @@ kotlinx.coroutines, kotlinx.serialization, Compose Multiplatform artifacts pulle
 Okio, Coil, ZXing, zxing-android-embedded, secp256k1-kmp, Guava, Accompanist, JSpecify and
 annotation libraries.
 
-Exceptions: `org.checkerframework:checker-qual` (MIT) and
+Exceptions: `org.checkerframework:checker-qual` and `org.jsoup:jsoup` (MIT), and
 `androidx.datastore:datastore-preferences-external-protobuf` (BSD-3-Clause, Protocol Buffers,
 Copyright Google Inc.).
 
@@ -76,7 +77,38 @@ The build uses Gradle and the Android Gradle Plugin (Apache-2.0); they are not p
 The certificate bundle is included unmodified. Its source is available from
 <https://pypi.org/project/certifi/2026.11.20/>.
 
+### Arti and its dependencies
+
+The JNI wrapper comes from [Outkast](https://github.com/Lwb89dev/outkast/tree/a71385232bc6b21d301de1c3720507cab7c8ea44/tools/arti-build)
+under the MIT license. The pinned Rust dependencies and their notices are listed in
+[`native/arti/THIRD_PARTY_LICENSES.txt`](native/arti/THIRD_PARTY_LICENSES.txt), included as
+`assets/licenses/ARTI_LICENSES.txt` in the APK.
+
 ## Copyright notices and license texts
+
+### jsoup
+
+The MIT License
+
+Copyright (c) 2009-2026 Jonathan Hedley <https://jsoup.org/>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ### Opus
 

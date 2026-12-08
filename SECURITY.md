@@ -35,6 +35,8 @@ signer secret or authorization token: reproduce with a throwaway identity.
 **Privacy**
 - No analytics, crash reporting, advertising or Google services.
 - The diagnostic log lives in memory, is redacted, and leaves the device only if you export it.
+- Reader requests use embedded Tor and fail if its SOCKS connection is unavailable. The offline
+  WebView receives filtered HTML. JavaScript and remote subresources are disabled.
 
 ## Known limits
 
@@ -42,6 +44,8 @@ signer secret or authorization token: reproduce with a throwaway identity.
   address is not encrypted.
 - Proxy support has not been audited with a packet capture. yt-dlp is given the proxy and FFmpeg has
   no network, but do not rely on Unchain alone for anonymity.
+- The reader uses Tor for web traffic. Identifying information sent to a site can still identify
+  the user. Clearnet HTTP traffic can be read by the exit relay.
 - The app is not independently audited, and the NIP-44 and OpenPGP verification code is part of this
   repository.
 - Downloading and processing media means parsing complex files with FFmpeg and yt-dlp. Keep the app

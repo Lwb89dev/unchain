@@ -7,8 +7,7 @@
 Everything runs on the phone. There is no backend, no account to create, no telemetry, no ads, no
 Google services. Downloading works without any login.
 
-> **Status: early (0.1.0).** It builds, and the main paths work on an Android emulator. It has not
-> yet been tried on physical phones or against public Blossom servers and relays.
+> **Status: early (0.2.0).** The main paths work on an Android emulator.
 > [PROGRESS.md](PROGRESS.md) says exactly what has and has not been verified.
 
 <p>
@@ -42,6 +41,10 @@ Google services. Downloading works without any login.
 - A composer for notes (kind 1 with NIP-92), video events (NIP-71) and file metadata (NIP-94) that
   credits the original source
 - **Nothing is ever published without you pressing Publish and confirming**
+
+**Web search:** tap the search icon on Home, then type a query for Brave Search or enter a web
+address, including `.onion` sites. The built-in Tor client runs during the browsing session. The
+reader displays page text and links without JavaScript or remote media.
 
 **Also:** library with search and filters, built-in player with background audio and
 picture-in-picture, HTTP and SOCKS5 proxy (works with Orbot), 21 themes with a visual theme
@@ -81,6 +84,7 @@ You need Linux with:
 | JDK | 21 |
 | Android SDK | platform `37.1`, build tools |
 | Android NDK | `28.2.13676358` |
+| Rust | `1.95.0` via rustup and `cargo-ndk` `4.1.2` |
 | Python | 3.11 (used at build time by [Chaquopy](https://chaquo.com/chaquopy/)) |
 | Others | `make`, `pkg-config`, `curl`, `tar`, a host C compiler |
 
@@ -89,6 +93,8 @@ export ANDROID_HOME=$HOME/Android/Sdk
 
 # 1. FFmpeg, FFprobe and QuickJS from source (once; checks the SHA-256 of every download)
 native/build.sh
+cargo install cargo-ndk --version 4.1.2 --locked
+native/arti/build.sh
 
 # 2. The app
 ./gradlew :app:assembleArm64Debug
@@ -128,6 +134,7 @@ Name, application ID and version live in [`gradle.properties`](gradle.properties
 
 ```sh
 ./gradlew unitTests                              # unit and integration tests, no device needed
+./gradlew :app:testX64DebugUnitTest                # web reader and Tor routing tests
 ./gradlew :app:lintX64Debug
 ./gradlew :app:connectedX64DebugAndroidTest   # on an emulator or a phone you can use for tests
 ```
@@ -141,9 +148,10 @@ write large files. On a device, pass
 See [SECURITY.md](SECURITY.md). In short: no analytics, HTTPS by default, logs stay in memory and are
 redacted, keys never leave the device or enter backups.
 
-When a proxy is configured, Unchain's own requests, the player and yt-dlp use it; FFmpeg is built
-without network support. This has not been audited with a packet capture, so do not rely on Unchain
-alone for anonymity.
+The web reader fetches searches and pages through its embedded Tor client. The page renderer is
+offline and this session keeps no history on disk. Tor hides the source IP from destinations, but
+sites can still recognize you by what you share. Plain HTTP leaves clearnet content visible to the
+exit relay. Downloads, Blossom and Nostr use their own proxy settings. FFmpeg has no network support.
 
 ## Known limitations
 

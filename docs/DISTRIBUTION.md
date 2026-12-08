@@ -1,6 +1,7 @@
 # Distribution
 
-Unchain is distributed through [Zapstore](https://zapstore.dev) only. Nothing has been published yet.
+Signed APKs are available on [GitHub Releases](https://github.com/Lwb89dev/unchain/releases).
+[Zapstore](https://zapstore.dev) reads its APK from the GitHub release.
 
 ## Signing
 

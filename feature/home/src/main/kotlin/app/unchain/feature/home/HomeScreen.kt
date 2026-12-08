@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Publish
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -138,6 +139,7 @@ fun HomeScreen(
     onOpenTransfers: () -> Unit,
     onOpenItem: (Long) -> Unit,
     onOpenAppearance: () -> Unit = {},
+    onBrowse: () -> Unit,
 ) {
     val services = LocalServices.current
     val context = LocalContext.current
@@ -213,6 +215,9 @@ fun HomeScreen(
             }
         },
         actions = {
+            IconButton(onClick = onBrowse) {
+                Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search))
+            }
             IconButton(onClick = onOpenAppearance) {
                 Icon(
                     Icons.Outlined.Palette,

@@ -16,7 +16,26 @@ permissions:
   contents: write
 
 jobs:
+  check-existing-release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      published: ${{ steps.release.outputs.published }}
+    steps:
+      - name: Check whether signed APKs were published by hand
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq '(.isDraft | not) and any(.assets[]; .name | endswith(".apk"))' | grep -qx true; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    needs: check-existing-release
+    if: needs.check-existing-release.outputs.published != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -52,11 +71,14 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37.1" >/dev/null
 
       # Always from source: a release never reuses cached binaries.
-      - name: Build FFmpeg and QuickJS
-        run: native/build.sh
+      - name: Build native libraries from source
+        run: |
+          native/build.sh
+          cargo install cargo-ndk --version 4.1.2 --locked
+          native/arti/build.sh
 
       - name: Test
-        run: ./gradlew unitTests
+        run: ./gradlew unitTests :app:testX64DebugUnitTest
 
       - name: Build the APKs
         env:
@@ -77,7 +99,7 @@ jobs:
           apk arm64 arm64-v8a
           apk armv7 armeabi-v7a
           apk x64 x86_64
-          cp sbom.cdx.json dist/
+          cp CHANGELOG.md sbom.cdx.json dist/
           # Corresponding source of the LGPL components (and of the other native ones).
           cp native/work/downloads/* dist/
           (cd dist && sha256sum -- * > SHA256SUMS)
@@ -90,5 +112,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          awk -v heading="## [$VERSION]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
           gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
-            --title "Unchain $VERSION" --notes "See CHANGELOG.md."
+            --title "Unchain $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"

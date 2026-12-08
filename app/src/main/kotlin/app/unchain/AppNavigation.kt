@@ -49,6 +49,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import app.unchain.browser.BrowserScreen
 import app.unchain.core.common.UrlPolicy
 import app.unchain.core.model.PipelineMode
 import app.unchain.core.model.TaskState
@@ -200,8 +201,10 @@ fun AppNavigation(
                     onOpenTransfers = { open(Tab.TRANSFERS) },
                     onOpenItem = ::item,
                     onOpenAppearance = { page(SettingsPage.APPEARANCE) },
+                    onBrowse = { navigation.navigate("browser") { launchSingleTop = true } },
                 )
             }
+            composable("browser") { BrowserScreen(onBack = back) }
             composable(Tab.TRANSFERS.route) { TransfersScreen(onOpenItem = ::item, onCompose = ::compose) }
             composable(Tab.LIBRARY.route) { LibraryScreen(onOpenItem = ::item) }
             composable(Tab.BLOSSOM.route) {

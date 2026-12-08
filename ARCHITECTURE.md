@@ -35,6 +35,15 @@ inwards: screens know interfaces, engines implement them, and only `app` knows w
 There is no dependency injection framework: `AppContainer` builds the object graph and exposes it to
 screens as `AppServices`.
 
+## Web search and browsing
+
+The Home search action opens the reader in `app.unchain.browser`. Search queries go to Brave's
+onion service. A bound loopback SOCKS port from Arti carries the reader's OkHttp requests, and
+the client rejects local DNS. After sanitization, only text, basic HTML and generated local links
+reach a network-disabled WebView. Tapping a link makes a new OkHttp request. The address and page
+history live in memory for the session, while Arti keeps its relay directory and guard state in the
+app's private data directory.
+
 ## From a link to a file
 
 1. `ExtractorRouter` picks a `DownloadEngine`: `blossom:` URIs, direct media files, HLS and DASH
@@ -66,6 +75,8 @@ Publishing is a separate, manual step (`PublicationManager`). Nothing in the pip
 - **FFmpeg, FFprobe and QuickJS** are executables built by `native/build.sh`, packaged as `lib*.so`
   (the only way Android lets an app run them) and started with an argument list, never through a
   shell. FFmpeg has no network support and no playlist demuxers.
+- **Arti** is built by `native/arti/build.sh` from the pinned Rust dependencies and the JNI wrapper
+  adapted from Outkast. The app closes the Arti runtime when the reader session ends.
 
 ## Engine updates
 
@@ -81,6 +92,6 @@ Guest mode has no key and can only download.
 
 ## Strings and languages
 
-All user-visible text lives in `core:ui`. `TranslationsTest` fails the build if a language misses a
-string, changes a placeholder, or the list of languages offered in the app does not match the
-resources.
+Shared UI text lives in `core:ui`. `TranslationsTest` checks missing strings, placeholders and the
+list of languages offered in the app. The web reader adds English and Italian messages in `app`,
+with English as the fallback.

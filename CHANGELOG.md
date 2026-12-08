@@ -6,6 +6,15 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
+### Added
+
+- Search the web from Home with Brave Search via its official onion service.
+- Browse HTTP, HTTPS and `.onion` pages with the embedded Arti Tor client on all supported ABIs.
+  The reader displays text and links in an offline Android WebView. Searches and pages use Tor,
+  with no direct connection fallback and no browsing history saved by Unchain.
+
 ## [0.1.0] - 2026-12-07
 
 First public release.

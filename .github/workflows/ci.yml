@@ -40,14 +40,17 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: native/out
-          key: native-${{ hashFiles('native/build.sh') }}
+          key: native-${{ hashFiles('native/build.sh', 'native/arti/**') }}
 
-      - name: Build FFmpeg and QuickJS from source
+      - name: Build native libraries from source
         if: steps.native.outputs.cache-hit != 'true'
-        run: native/build.sh
+        run: |
+          native/build.sh
+          cargo install cargo-ndk --version 4.1.2 --locked
+          native/arti/build.sh
 
       - name: Test, lint and build
-        run: ./gradlew unitTests :app:lintX64Debug :app:assembleArm64Debug :app:assembleX64DebugAndroidTest
+        run: ./gradlew unitTests :app:testX64DebugUnitTest :app:lintX64Debug :app:assembleArm64Debug :app:assembleX64DebugAndroidTest
 
       - name: Check the software bill of materials
         run: scripts/sbom.py --check

@@ -16,6 +16,7 @@ navigation = "2.10.2"
 lifecycle = "2.11.1"
 activity = "1.13.0"
 coreKtx = "1.19.1"
+jsoup = "1.24.1"
 documentfile = "1.1.0"
 coil = "3.6.3"
 zxing = "3.5.4"
@@ -44,6 +45,7 @@ secp256k1-jvm = { module = "fr.acinq.secp256k1:secp256k1-kmp-jni-jvm", version.r
 secp256k1-android = { module = "fr.acinq.secp256k1:secp256k1-kmp-jni-android", version.ref = "secp256k1" }
 
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
