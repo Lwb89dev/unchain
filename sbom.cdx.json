@@ -6,7 +6,7 @@
   "component": {
    "type": "application",
    "name": "unchain",
-   "version": "0.2.2",
+   "version": "0.2.3",
    "licenses": [
     {
      "license": {

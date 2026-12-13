@@ -6,6 +6,20 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-13
+
+### Changed
+
+- Home now labels web search in its own card with a visible Search button and a toolbar shortcut.
+- Library files show selection controls in both grid and list views. A visible **Select** button also
+  starts multiple selection; long press, select all and deselect all remain available.
+
+### Fixed
+
+- A failed device deletion keeps the library entry and its companion files. Bulk deletion continues
+  with the remaining files and keeps failed items selected for retry.
+- The bulk deletion confirmation keeps the exact list of files being confirmed.
+
 ## [0.2.2] - 2026-12-08
 
 ### Added

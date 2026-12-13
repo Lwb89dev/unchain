@@ -47,6 +47,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -64,6 +66,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -116,7 +120,8 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
     var newCollection by remember { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<List<MediaItem>?>(null) }
+    var deleting by remember { mutableStateOf(false) }
 
     val query = LibraryQuery(text, kind, favorites, platform, collection, tag, upload, sort)
     val items by remember(query) { services.library.observe(query) }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -141,15 +146,18 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
     val chosen = items.filter { it.id in selected }
 
     fun stopSelecting() {
+        if (deleting) return
         selecting = false
         selected = emptySet()
     }
 
     fun toggle(id: Long) {
+        if (deleting) return
         selected = if (id in selected) selected - id else selected + id
     }
 
     fun startSelecting(id: Long) {
+        if (deleting) return
         selecting = true
         selected = selected + id
     }
@@ -166,13 +174,13 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
         actions = {
             if (selecting) {
                 val all = chosen.size == items.size
-                IconButton(onClick = { selected = if (all) emptySet() else items.map { it.id }.toSet() }) {
+                IconButton(onClick = { selected = if (all) emptySet() else items.map { it.id }.toSet() }, enabled = !deleting) {
                     Icon(
                         if (all) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
                         contentDescription = stringResource(if (all) R.string.select_none else R.string.select_all),
                     )
                 }
-                IconButton(onClick = { confirmDelete = true }, enabled = chosen.isNotEmpty()) {
+                IconButton(onClick = { pendingDelete = chosen.toList() }, enabled = chosen.isNotEmpty() && !deleting) {
                     Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete))
                 }
                 return@Screen
@@ -239,6 +247,7 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
                 }
             }
         },
+        bottomBar = { if (deleting) LinearProgressIndicator(Modifier.fillMaxWidth()) },
     ) { modifier ->
         Column(modifier) {
             SearchField(
@@ -251,6 +260,15 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (items.isNotEmpty()) {
+                    FilterChip(
+                        selected = selecting,
+                        onClick = { if (selecting) stopSelecting() else selecting = true },
+                        enabled = !deleting,
+                        leadingIcon = { Icon(Icons.Outlined.Checklist, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        label = { Text(stringResource(R.string.select_items)) },
+                    )
+                }
                 FilterChip(
                     selected = kind == MediaKind.VIDEO,
                     onClick = { kind = MediaKind.VIDEO.takeIf { kind != it } },
@@ -316,9 +334,9 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
                         val onClick = { if (selecting) toggle(item.id) else onOpenItem(item.id) }
                         val onLongClick = { if (selecting) toggle(item.id) else startSelecting(item.id) }
                         if (grid) {
-                            GridEntry(item, mark, onClick, onLongClick)
+                            GridEntry(item, mark, onClick, onLongClick, !deleting)
                         } else {
-                            ListEntry(item, mark, onClick, onLongClick)
+                            ListEntry(item, mark, onClick, onLongClick, !deleting)
                         }
                     }
                 }
@@ -326,20 +344,37 @@ fun LibraryScreen(onOpenItem: (Long) -> Unit) {
         }
     }
 
-    if (confirmDelete) {
-        val doomed = chosen
+    pendingDelete?.let { doomed ->
         ConfirmDialog(
             title = stringResource(R.string.delete_item_title),
             text = stringResource(if (doomed.size == 1) R.string.delete_item_text else R.string.delete_selected_text),
             confirm = stringResource(R.string.delete),
             onConfirm = {
-                stopSelecting()
+                deleting = true
                 actions.run {
                     // Once confirmed, leaving the screen does not stop halfway.
-                    withContext(NonCancellable) { doomed.forEach { services.deleteFromDevice(it) } }
+                    withContext(NonCancellable) {
+                        val failed = mutableSetOf<Long>()
+                        var failure: Exception? = null
+                        try {
+                            doomed.forEach { item ->
+                                try {
+                                    services.deleteFromDevice(item)
+                                } catch (error: Exception) {
+                                    failed += item.id
+                                    if (failure == null) failure = error
+                                }
+                            }
+                            selected = failed
+                            selecting = failed.isNotEmpty()
+                            failure?.let { throw it }
+                        } finally {
+                            deleting = false
+                        }
+                    }
                 }
             },
-            onDismiss = { confirmDelete = false },
+            onDismiss = { pendingDelete = null },
         ) {
             Text(
                 pluralStringResource(R.plurals.items_selected, doomed.size, doomed.size),
@@ -389,25 +424,27 @@ private fun entryBorder(mark: Boolean?) =
     if (mark == true) MaterialTheme.colorScheme.primary else MaterialTheme.extras.cardBorder
 
 @Composable
-private fun SelectionMark(checked: Boolean, modifier: Modifier = Modifier) {
-    Icon(
-        if (checked) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-        // Read as part of the card, which is how it announces that it is selected.
-        contentDescription = if (checked) pluralStringResource(R.plurals.items_selected, 1, 1) else null,
-        tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.size(26.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
-    )
+private fun SelectionMark(checked: Boolean, onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+    IconToggleButton(checked = checked, onCheckedChange = { onClick() }, enabled = enabled, modifier = modifier) {
+        Icon(
+            if (checked) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+            contentDescription = stringResource(R.string.select_items),
+            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(26.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+        )
+    }
 }
 
 /** [mark] is null outside selection, otherwise whether this entry is selected. */
 @Composable
-private fun GridEntry(item: MediaItem, mark: Boolean?, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun GridEntry(item: MediaItem, mark: Boolean?, onClick: () -> Unit, onSelect: () -> Unit, enabled: Boolean) {
     SurfaceCard(
+        modifier = Modifier.semantics { if (mark != null) selected = mark },
         shape = MaterialTheme.shapes.medium,
         borderColor = entryBorder(mark),
         contentPadding = PaddingValues(0.dp),
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongClick = onSelect,
     ) {
         Thumbnail(
             model = item.thumbnailPath,
@@ -417,7 +454,7 @@ private fun GridEntry(item: MediaItem, mark: Boolean?, onClick: () -> Unit, onLo
             duration = item.durationSeconds?.let(::formatDuration),
             scrim = true,
             overlay = {
-                if (mark != null) SelectionMark(mark, Modifier.align(Alignment.TopStart).padding(6.dp))
+                SelectionMark(mark == true, onSelect, enabled, Modifier.align(Alignment.TopStart))
                 if (item.favorite) {
                     Box(
                         modifier = Modifier
@@ -455,13 +492,14 @@ private fun GridEntry(item: MediaItem, mark: Boolean?, onClick: () -> Unit, onLo
 }
 
 @Composable
-private fun ListEntry(item: MediaItem, mark: Boolean?, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun ListEntry(item: MediaItem, mark: Boolean?, onClick: () -> Unit, onSelect: () -> Unit, enabled: Boolean) {
     SurfaceCard(
+        modifier = Modifier.semantics { if (mark != null) selected = mark },
         shape = MaterialTheme.shapes.medium,
         borderColor = entryBorder(mark),
         contentPadding = PaddingValues(10.dp),
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongClick = onSelect,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -493,7 +531,7 @@ private fun ListEntry(item: MediaItem, mark: Boolean?, onClick: () -> Unit, onLo
                     modifier = Modifier.size(18.dp),
                 )
             }
-            if (mark != null) SelectionMark(mark)
+            SelectionMark(mark == true, onSelect, enabled)
         }
     }
 }

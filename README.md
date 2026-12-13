@@ -7,7 +7,7 @@
 Everything runs on the phone. There is no backend, no account to create, no telemetry, no ads, no
 Google services. Downloading works without any login.
 
-> **Status: early (0.2.2).** The main paths work on an Android emulator.
+> **Status: early (0.2.3).** The main paths work on an Android emulator.
 > [PROGRESS.md](PROGRESS.md) says exactly what has and has not been verified.
 
 <p>
@@ -42,13 +42,18 @@ Google services. Downloading works without any login.
   credits the original source
 - **Nothing is ever published without you pressing Publish and confirming**
 
-**Web search:** type in the search bar at the top of Home, either words for Brave Search or a web
-address, including `.onion` sites. The built-in Tor client runs during the browsing session. The
+**Web search:** use the **Web search** card at the top of Home and press **Search**, or open it from
+the toolbar. Enter words for Brave Search or a web address, including `.onion` sites.
+The built-in Tor client runs during the browsing session. The
 reader displays page text and links without JavaScript or remote media.
 
 **Also:** library with search, filters and multiple selection, built-in player with background audio and
 picture-in-picture, HTTP and SOCKS5 proxy (works with Orbot), 21 themes with a visual theme
 gallery, 27 languages.
+
+To delete several library files, tap their selection circles or press **Select**, then select the
+files and tap the trash icon. Long press also starts selection; **Select all** applies to the current
+search and filters. Deletion asks for confirmation and removes files from the device.
 
 ## What Unchain does not do
 

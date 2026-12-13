@@ -219,6 +219,9 @@ fun HomeScreen(
             }
         },
         actions = {
+            IconButton(onClick = { onSearchWeb("") }) {
+                Icon(Icons.Outlined.TravelExplore, contentDescription = stringResource(R.string.browser_title))
+            }
             IconButton(onClick = onOpenAppearance) {
                 Icon(
                     Icons.Outlined.Palette,
@@ -542,26 +545,37 @@ fun HomeScreen(
     }
 }
 
-/** Web search through Tor, where a browser has it: at the top. */
+/** A labeled entry point so web search is distinct from download analysis. */
 @Composable
 private fun WebSearchBar(onSearch: (String) -> Unit) {
     // Not saveable: what is searched for is not written anywhere.
     var query by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
-    SearchField(
-        value = query,
-        onValueChange = { query = it },
-        placeholder = stringResource(R.string.browser_input),
-        icon = Icons.Outlined.TravelExplore,
-        badge = { TorPill(Modifier.padding(end = 12.dp)) },
-        onSearch = {
-            if (query.isNotBlank()) {
-                focusManager.clearFocus()
-                onSearch(query)
-                query = ""
-            }
-        },
-    )
+    fun submit() {
+        if (query.isNotBlank()) {
+            focusManager.clearFocus()
+            onSearch(query.trim())
+            query = ""
+        }
+    }
+    HeroCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader(stringResource(R.string.browser_title), modifier = Modifier.weight(1f), icon = Icons.Outlined.TravelExplore)
+            TorPill()
+        }
+        Hint(stringResource(R.string.browser_entry_hint))
+        SearchField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = stringResource(R.string.browser_input),
+            onSearch = ::submit,
+        )
+        FilledTonalButton(onClick = ::submit, enabled = query.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.search))
+        }
+    }
 }
 
 /** Download & Blossom is the main action unless the user made another one their default. */

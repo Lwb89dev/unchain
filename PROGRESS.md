@@ -3,6 +3,19 @@
 Real status of version 0.1.0 as of **2026-12-07**. “Verified” means it was run and observed, not that
 the code exists.
 
+## Search and selection visibility (0.2.3, 2026-12-13)
+
+Verified on an Android 14 x86_64 emulator: five new UI tests cover the Home search button and
+shortcut, direct grid selection, list long press, select/deselect all, cancelling and confirming
+deletion, deleting only search results, and continuing a batch after a failed deletion while keeping
+the failed file in the library. The updated Home was also checked visually.
+
+The JVM suite completed without failures (129 tests, including two skipped opt-in tests), and Android
+lint reported no errors. Signed release APKs built for all four shipped variants, with version codes
+40–43 and the same signing certificate as 0.2.2. The universal release was installed and launched on
+the emulator, where the Home search controls were checked. No physical phone was tested; the UI
+tests do not exercise live Brave or Tor connections.
+
 ## Web search and multiple selection (0.2.2, 2026-12-08)
 
 Verified on an Android 14 x86_64 emulator with the minified release build: Tor starting, a Brave
